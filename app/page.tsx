@@ -1,8 +1,8 @@
 import Link from "next/link";
 
 import { parisToday } from "@/lib/dates";
-import { currentWeek, daysToRace, ensureAdjustment, listAdjustments, listPlanSessions, withAdjustment, type PlanSession } from "@/lib/plan";
-import { PLAN_START, RACE } from "@/lib/plan-data";
+import { currentWeek, daysToRace, ensureAdjustment, inWeekOrder, listAdjustments, listPlanSessions, withAdjustment, type PlanSession } from "@/lib/plan";
+import { CLUB_TITLE, PLAN_START, RACE } from "@/lib/plan-data";
 import { listWatchDays } from "@/lib/plan-watch";
 import { activeDays, addDays, formOf, mondayOf, weeklyVolume } from "@/lib/stats";
 import { syncIfStale } from "@/lib/sync";
@@ -52,7 +52,14 @@ export default async function TodayPage() {
   // La séance du jour : celle envoyée à la montre pour aujourd'hui, sinon la
   // première à faire de la semaine (ou de la suite du plan).
   const todo = sessions.filter((s) => s.status === "todo");
-  const main = todo.find((s) => watch.get(s.id) === today) ?? todo.find((s) => s.week === week) ?? todo.find((s) => s.week > week) ?? null;
+  const thursday = new Date(`${today}T12:00:00Z`).getUTCDay() === 4;
+  const thisWeek = inWeekOrder(todo.filter((s) => s.week === week));
+  const main =
+    todo.find((s) => watch.get(s.id) === today) ??
+    (started && thursday ? thisWeek.find((s) => s.title === CLUB_TITLE) : undefined) ??
+    thisWeek[0] ??
+    todo.find((s) => s.week > week) ??
+    null;
   const session = main ? adjusted(main) : null;
   const next = main ? todo.find((s) => s !== main && (s.week > main.week || (s.week === main.week && s.position > main.position)) ) ?? null : null;
   const weekDone = !todo.some((s) => s.week === week);

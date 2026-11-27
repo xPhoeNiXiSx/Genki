@@ -4,7 +4,7 @@ import { notFound } from "next/navigation";
 import { bestView } from "@/lib/anatomy";
 import { parisToday } from "@/lib/dates";
 import { getIntervalsConnection } from "@/lib/intervals";
-import { PLAN_WEEKS, RENFO_LEVELS, renfoCircuits } from "@/lib/plan-data";
+import { CLUB_TITLE, PLAN_WEEKS, RENFO_LEVELS, renfoCircuits } from "@/lib/plan-data";
 import { getWatchEntry } from "@/lib/plan-watch";
 import { planExerciseLinks, type PlanExerciseLink } from "@/lib/plan-exercises";
 import { glossaryFor } from "@/lib/plan-glossary";
@@ -62,7 +62,8 @@ export default async function PlanSessionPage({ params }: { params: Promise<{ id
   const count = all.filter((s) => s.week === session.week).length;
   const circuits = session.kind === "renfo" ? renfoCircuits(session.blocks, session.status === "todo" ? level.level : 1) : null;
   const tibias = circuits?.[1] ?? null;
-  const watchable = session.kind === "course" && session.status === "todo";
+  // La séance club se fait avec le coach : rien à envoyer à la montre.
+  const watchable = session.kind === "course" && session.status === "todo" && session.title !== CLUB_TITLE;
   const [watch, intervals] = watchable ? await Promise.all([getWatchEntry(session.id), getIntervalsConnection()]) : [null, null];
 
   const stats: { label: string; value: string }[] = [

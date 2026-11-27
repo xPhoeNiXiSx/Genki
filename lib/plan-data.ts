@@ -56,8 +56,12 @@ export type PlanWeek = {
   phase: Phase;
   monday: string;
   title: string;
-  /** Kilomètres de course prévus. */
+  /** Kilomètres de course prévus, séance club comprise. */
   km: number;
+  /** Kilomètres prévus hors séance club. */
+  baseKm: number;
+  /** Séance coachée au club le jeudi cette semaine. */
+  club: boolean;
   tip: string;
   light: boolean;
 };
@@ -176,15 +180,39 @@ function addDays(iso: string, days: number): string {
   return d.toISOString().slice(0, 10);
 }
 
-export const PLAN_WEEKS: PlanWeek[] = WEEKS.map((w, i) => ({
-  week: i + 1,
-  phase: w.phase,
-  monday: addDays(PLAN_START, i * 7),
-  title: w.title,
-  km: w.km,
-  tip: w.tip,
-  light: Boolean(w.light),
-}));
+/**
+ * Séance coachée du club, le jeudi soir, sauf pendant les vacances scolaires
+ * (zone B, académie de Nantes) et la semaine de course. Elle s'ajoute au
+ * plan : le club travaille la vitesse, le plan garde côtes et seuil.
+ */
+export const CLUB_TITLE = "Séance club (coachée)";
+const CLUB_KM = 11;
+const SCHOOL_HOLIDAYS: [string, string][] = [
+  ["2026-12-19", "2027-01-04"], // Noël
+  ["2027-02-20", "2027-03-08"], // hiver, zone B
+];
+
+function hasClub(week: number, monday: string): boolean {
+  if (week === WEEKS.length) return false;
+  const thursday = addDays(monday, 3);
+  return !SCHOOL_HOLIDAYS.some(([from, to]) => thursday >= from && thursday < to);
+}
+
+export const PLAN_WEEKS: PlanWeek[] = WEEKS.map((w, i) => {
+  const monday = addDays(PLAN_START, i * 7);
+  const club = hasClub(i + 1, monday);
+  return {
+    week: i + 1,
+    phase: w.phase,
+    monday,
+    title: w.title,
+    km: w.km + (club ? CLUB_KM : 0),
+    baseKm: w.km,
+    club,
+    tip: w.tip,
+    light: Boolean(w.light),
+  };
+});
 
 /** Toutes les séances du plan, dans l'ordre de la semaine. */
 export function plannedSessions(): PlannedSession[] {
@@ -287,6 +315,24 @@ export function plannedSessions(): PlannedSession[] {
         targetSeconds: minutes(w.long),
         targetMeters: metersAt(minutes(w.long), LONG_PACE),
         targetClimb: w.longClimb,
+      });
+    }
+
+    // Ajoutée en dernière position : les séances déjà enregistrées gardent la leur.
+    if (PLAN_WEEKS[i].club) {
+      list.push({
+        kind: "course",
+        title: CLUB_TITLE,
+        summary: week === 15 ? "jeudi soir · 3 jours avant le semi : reste en dedans" : "jeudi soir · fractionné avec le coach",
+        why: "Le fractionné encadré du club travaille la VMA ; le plan garde les côtes et le seuil pour le trail. Avec ta périostite, si les tibias tirent, dis-le au coach et lève le pied.",
+        blocks: [
+          { label: "Échauffement du club", detail: "celui du coach", duration: "20′" },
+          { label: "Séance du coach", detail: "suis les consignes ; vise ≈ 4:05–4:10 /km sur les fractions VMA", duration: "40′" },
+          { label: "Retour au calme", detail: "trot léger puis étirements", duration: "15′" },
+        ],
+        targetSeconds: minutes(75),
+        targetMeters: CLUB_KM * 1000,
+        targetClimb: null,
       });
     }
 

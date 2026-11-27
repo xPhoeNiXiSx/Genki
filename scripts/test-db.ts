@@ -16,6 +16,7 @@ import {
   currentWeek,
   daysToRace,
   decideAdjustment,
+  inWeekOrder,
   renfoLevel,
   ensureAdjustment,
   ensurePlan,
@@ -39,7 +40,7 @@ import { fromIntervalsWellness, listWellness, saveWellness } from "../lib/wellne
 import { bodySignals } from "../lib/plan";
 import { bestSpeeds, estimateVma, runsToAnalyse, saveBestSpeeds, vmaFromRuns } from "../lib/vma";
 import { glossaryFor } from "../lib/plan-glossary";
-import { PLAN_WEEKS, plannedSessions, renfoCircuits } from "../lib/plan-data";
+import { CLUB_TITLE, PLAN_WEEKS, plannedSessions, renfoCircuits } from "../lib/plan-data";
 import { ensureSchema, isSchemaReady, query, runMigrations, setQueryRunner } from "../lib/db";
 import {
   MAX_FAILURES,
@@ -448,10 +449,17 @@ async function trainingPlan() {
   assert.equal(PLAN_WEEKS.length, 16);
   assert.equal(PLAN_WEEKS[0].monday, "2026-11-30");
   assert.equal(PLAN_WEEKS[15].monday, "2027-03-15");
-  assert.equal(planned.length, 15 * 5 + 4);
+  // Club le jeudi, sauf vacances scolaires zone B (Noël, hiver) et semaine de course.
+  assert.deepEqual(PLAN_WEEKS.filter((w) => !w.club).map((w) => w.week), [4, 5, 13, 14, 16]);
+  assert.equal(PLAN_WEEKS[0].km, PLAN_WEEKS[0].baseKm + 11);
+  assert.equal(planned.length, 15 * 5 + 4 + 11);
+  const clubWeek1 = planned.filter((s) => s.week === 1);
+  assert.equal(clubWeek1.at(-1)!.title, CLUB_TITLE);
+  assert.deepEqual(inWeekOrder(clubWeek1).map((s) => s.title)[3], CLUB_TITLE);
+  assert.ok(!planned.some((s) => s.week === 4 && s.title === CLUB_TITLE));
   assert.ok(planned.some((s) => s.week === 15 && s.title === "Semi d'Orvault"));
   assert.ok(planned.some((s) => s.week === 16 && s.targetMeters === 45000));
-  ok("le plan compte 16 semaines, du 30 novembre à la course, semi d'Orvault compris");
+  ok("le plan compte 16 semaines, du 30 novembre à la course, semi d'Orvault et séances club du jeudi compris");
 
   const sessions = await listPlanSessions();
   assert.equal(sessions.length, planned.length);

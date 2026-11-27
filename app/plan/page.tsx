@@ -1,7 +1,7 @@
 import Link from "next/link";
 
 import { parisToday } from "@/lib/dates";
-import { currentWeek, daysToRace, ensureAdjustment, listAdjustments, listPlanSessions, weekProgress, withAdjustment, type PlanSession } from "@/lib/plan";
+import { currentWeek, daysToRace, ensureAdjustment, inWeekOrder, listAdjustments, listPlanSessions, weekProgress, withAdjustment, type PlanSession } from "@/lib/plan";
 import { PHASES, PLAN_WEEKS, RACE } from "@/lib/plan-data";
 import { syncIfStale } from "@/lib/sync";
 
@@ -27,7 +27,7 @@ export default async function PlanPage({ searchParams }: { searchParams: Promise
   const info = progress[week - 1];
   // L'ajustement de la semaine en cours se décide à la première visite.
   const adjustment = week === now ? await ensureAdjustment(now, sessions) : (await listAdjustments()).get(week);
-  const list = sessions.filter((s) => s.week === week).map((s) => withAdjustment(s, adjustment?.factor));
+  const list = inWeekOrder(sessions.filter((s) => s.week === week)).map((s) => withAdjustment(s, adjustment?.factor));
   const kmDone = Math.round(info.metersDone / 100) / 10;
   const days = daysToRace(today, RACE.date);
   const sunday = new Date(`${info.monday}T12:00:00Z`);

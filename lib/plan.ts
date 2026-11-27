@@ -1,5 +1,5 @@
 import { query } from "@/lib/db";
-import { PLAN_START, PLAN_WEEKS, RENFO_LEVELS, plannedSessions, type PlanBlock, type PlanKind, type PlanWeek } from "@/lib/plan-data";
+import { CLUB_TITLE, PLAN_START, PLAN_WEEKS, RENFO_LEVELS, plannedSessions, type PlanBlock, type PlanKind, type PlanWeek } from "@/lib/plan-data";
 import { RUN_TYPES, planKindOf, type Activity } from "@/lib/activities";
 import { parisToday } from "@/lib/dates";
 import { addDays, formOf } from "@/lib/stats";
@@ -123,6 +123,17 @@ export async function ensurePlan(): Promise<void> {
              or p.target_meters is distinct from s.target_meters or p.target_climb is distinct from s.target_climb)`,
     payload,
   );
+}
+
+/**
+ * Les séances d'une semaine dans l'ordre où on les fait : la séance club du
+ * jeudi (enregistrée en dernier) se range juste après la séance de qualité.
+ */
+export function inWeekOrder<T extends { position: number; title: string }>(list: T[]): T[] {
+  const club = list.filter((s) => s.title === CLUB_TITLE);
+  const rest = list.filter((s) => s.title !== CLUB_TITLE).sort((a, b) => a.position - b.position);
+  const at = Math.min(3, rest.length);
+  return [...rest.slice(0, at), ...club, ...rest.slice(at)];
 }
 
 export async function listPlanSessions(): Promise<PlanSession[]> {
@@ -307,7 +318,7 @@ export function decideAdjustment(week: number, previous: PlanSession[], signals:
   let reason = "Semaine conforme : plan inchangé.";
   if (week === 1 || previous.length === 0) {
     const recent = body.recentKm === null ? null : Math.round(body.recentKm);
-    if (recent !== null && body.recentKm! < 0.7 * info.km) {
+    if (recent !== null && body.recentKm! < 0.7 * info.baseKm) {
       factor = 0.85;
       reason = `Tu cours ≈ ${recent} km par semaine ces 4 dernières semaines : on démarre un peu plus court.`;
     } else {
