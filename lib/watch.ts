@@ -53,7 +53,7 @@ function paceIn(detail: string): Pace | null {
 
 const EASY: Pace = { slow: 435, fast: 405 }; // 7:15–6:45
 const VERY_EASY: Pace = { slow: 465, fast: 435 }; // 7:45–7:15
-const FARTLEK: Pace = { slow: 360, fast: 340 }; // 6:00–5:40
+const FARTLEK: Pace = { slow: 290, fast: 280 }; // 4:50–4:40, ≈ 85-89 % de la VMA
 
 /** Allure par défaut d'un bloc sans allure écrite. */
 function defaultPace(b: PlanBlock): Pace | null {

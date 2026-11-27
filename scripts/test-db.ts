@@ -37,6 +37,7 @@ import { workoutText } from "../lib/watch";
 import { activeDays, formOf, freshnessText, mondayOf, paceGroups, planTotals, recoveryOf, weeklyVolume } from "../lib/stats";
 import { fromIntervalsWellness, listWellness, saveWellness } from "../lib/wellness";
 import { bodySignals } from "../lib/plan";
+import { bestSpeeds, estimateVma, runsToAnalyse, saveBestSpeeds, vmaFromRuns } from "../lib/vma";
 import { glossaryFor } from "../lib/plan-glossary";
 import { PLAN_WEEKS, plannedSessions, renfoCircuits } from "../lib/plan-data";
 import { ensureSchema, isSchemaReady, query, runMigrations, setQueryRunner } from "../lib/db";
@@ -115,7 +116,7 @@ async function main() {
 
   // Une base restée à une version antérieure : il lui manque les derniers ajouts.
   await query(`drop table wellness`);
-  await query(`alter table activities drop column avg_hr`);
+  await query(`alter table activities drop column best_speeds`);
   assert.equal(await isSchemaReady(), false);
   await ensureSchema();
   assert.equal(await isSchemaReady(), true);
@@ -606,7 +607,11 @@ async function trainingPlan() {
   const after = await listPlanSessions();
   assert.ok(after.find((x) => x.id === todoRenfo.id)!.blocks.some((b) => b.group === "tibias"));
   assert.equal(after.find((x) => x.id === doneRenfo.id)!.blocks[0].label, "Ancien");
-  ok("les renfos à venir reçoivent la routine tibias, les renfos faits gardent leur contenu");
+  const seuil = after.find((x) => x.title === "Seuil" && x.status === "todo")!;
+  await query(`update plan_sessions set summary = '3 × 8 min vers 5:45 /km · récup 2 min' where id = $1`, [seuil.id]);
+  assert.match((await getPlanSession(seuil.id))!.summary, /5:45/);
+  assert.match((await listPlanSessions()).find((x) => x.id === seuil.id)!.summary, /vers 5:00 \/km/);
+  ok("les séances à venir suivent le plan actuel (tibias, allures recalées sur la VMA), les séances faites gardent leur contenu");
 
   const footing = week1.find((x) => x.title === "Footing en endurance")!;
   const lighter = withAdjustment(footing, 0.8);
@@ -716,7 +721,7 @@ async function watchWorkouts() {
   const seuil = sessions.find((s) => s.title === "Seuil")!;
   const text = workoutText(seuil.blocks);
   assert.match(text, /^- Échauffement 15m 7:45-7:15\/km Pace/);
-  assert.match(text, /Seuil 3x\n- Effort 8m 5:50-5:40\/km Pace\n- Récup 2m/);
+  assert.match(text, /Seuil 3x\n- Effort 8m 5:05-4:55\/km Pace\n- Récup 2m/);
   assert.match(workoutText(sessions.find((s) => s.title === "Côtes courtes")!.blocks), /Côtes 8x\n- Montée 30s\n- Redescends au trot 2m/);
   ok("une séance de course se traduit en entraînement structuré pour la montre");
 
@@ -812,12 +817,36 @@ async function statsAndWellness() {
   try {
     await syncIntervals("2026-10-10", async () => 0);
     assert.match(urls[0], /\/activities\?oldest=2026-10-10&/);
-    assert.match(urls[1], /\/wellness\?oldest=/);
+    assert.ok(urls.some((u) => /\/wellness\?oldest=/.test(u)));
+    assert.ok(urls.some((u) => /\/activity\/i42\/streams\.json\?types=time,velocity_smooth/.test(u)));
+    assert.deepEqual((await query<{ best_speeds: unknown }>(`select best_speeds from activities where id = 'intervals:i42'`))[0].best_speeds, {});
     assert.equal((await listWellness("2026-12-07", "2026-12-07"))[0]?.restingHr, 50);
   } finally {
     globalThis.fetch = realFetch;
   }
   ok("la synchro rattrape les sorties plus anciennes que le plan et importe les données santé");
+
+  // VMA : 10 min d'échauffement à 1,5 m/s, puis 12 × 30/30 à 4 m/s / 2 m/s.
+  const time: number[] = [];
+  const speed: number[] = [];
+  for (let t = 0; t <= 600 + 12 * 60; t++) {
+    time.push(t);
+    speed.push(t <= 600 ? 1.5 : (t - 600) % 60 < 30 ? 4 : 2);
+  }
+  speed[700] = 40; // saut de GPS, ignoré
+  const best = bestSpeeds(time, speed);
+  assert.ok(Math.abs(best["60"] - 3) < 0.05, `1 min : ${best["60"]}`);
+  assert.ok(Math.abs(best["360"] - 3) < 0.05);
+  assert.ok(best["1200"] < 2.5);
+  assert.equal(bestSpeeds([0, 1, 2], [3, 3, 3])["60"], undefined);
+  const est = estimateVma([{ day: "2026-11-25", name: "VMA", bestSpeeds: { "360": 3.9, "60": 4 } }])!;
+  assert.deepEqual([est.kmh, est.duration], [14, 360]);
+  assert.equal(estimateVma([]), null);
+  assert.ok(!(await runsToAnalyse(50)).includes("intervals:i42"));
+  await saveBestSpeeds("intervals:i42", { "360": 3.9 });
+  const fromRuns = (await vmaFromRuns("2026-12-07"))!;
+  assert.equal(fromRuns.kmh, 14);
+  ok("la VMA s'estime d'après la meilleure vitesse tenue sur 1 à 20 min, sauts de GPS écartés");
 }
 
 main().catch((error) => {

@@ -5,6 +5,8 @@ import { getIntervalsConnection } from "@/lib/intervals";
 import { addDays, formOf, freshnessText, paceGroups, paceLabel, planTotals, recoveryOf, weeklyVolume } from "@/lib/stats";
 import { syncIfStale } from "@/lib/sync";
 import { listWellness } from "@/lib/wellness";
+import { VMA_KMH } from "@/lib/plan-data";
+import { vmaFromRuns } from "@/lib/vma";
 
 import { databaseBlocker } from "../db-screens";
 import { hoursMinutes } from "../plan/format";
@@ -30,12 +32,13 @@ export default async function StatsPage() {
 
   const today = parisToday();
   await syncIfStale(today);
-  const [connection, weeks, paces, totals, wellness] = await Promise.all([
+  const [connection, weeks, paces, totals, wellness, vma] = await Promise.all([
     getIntervalsConnection(),
     weeklyVolume(today),
     paceGroups(today),
     planTotals(),
     listWellness(addDays(today, -30), today),
+    vmaFromRuns(today),
   ]);
   const form = formOf(wellness);
   const recovery = recoveryOf(wellness);
@@ -120,6 +123,26 @@ export default async function StatsPage() {
       ) : (
         <p className="muted" style={{ margin: "8px 0 0", fontSize: 13 }}>Pas encore de forme calculée : intervals.icu la déduit de tes sorties.</p>
       )}
+
+      <span className="label muted" style={SECTION}>VMA estimée</span>
+      <div className="stat volt" style={{ marginTop: 8, minHeight: 0, gap: 6 }}>
+        {vma ? (
+          <>
+            <div style={{ display: "flex", alignItems: "baseline", gap: 10, flexWrap: "wrap" }}>
+              <span className="display" style={{ fontSize: 32 }}>{String(vma.kmh).replace(".", ",")} km/h</span>
+              <span className="mono" style={{ fontSize: 12 }}>≈ {paceLabel(Math.round(3600 / vma.kmh))}</span>
+            </div>
+            <span className="mono" style={{ fontSize: 11 }}>
+              meilleur effort : {vma.duration >= 60 ? `${vma.duration / 60} min` : `${vma.duration} s`} le {vma.day.slice(8, 10)}/{vma.day.slice(5, 7)} · {vma.name}
+            </span>
+          </>
+        ) : (
+          <span style={{ fontSize: 13 }}>Pas encore assez de données : tes courses des 8 dernières semaines s&apos;analysent au fil des synchros.</span>
+        )}
+      </div>
+      <p className="muted" style={{ margin: "8px 0 0", fontSize: 12, lineHeight: 1.45 }}>
+        Calculée sur tes courses des 8 dernières semaines : la meilleure vitesse tenue sur 1 à 20 min, ramenée à la VMA. C&apos;est un minimum, juste seulement si l&apos;effort était à fond. Le plan est calé sur {String(VMA_KMH).replace(".", ",")} km/h.
+      </p>
 
       <span className="label muted" style={SECTION}>Allures · 4 dernières semaines</span>
       <div className="settings" style={{ marginTop: 8 }}>

@@ -201,6 +201,10 @@ export const SCHEMA_STATEMENTS: string[] = [
      updated_at   timestamptz not null default now()
    )`,
 
+  // Meilleures vitesses d'une course sur 1 à 20 min (pour estimer la VMA) ;
+  // null = pas encore analysée.
+  `alter table activities add column if not exists best_speeds jsonb`,
+
   // Historique des séances. Le nom du programme est recopié : une séance
   // reste lisible même si le programme est renommé ou supprimé ensuite.
   `create table if not exists workout_sessions (

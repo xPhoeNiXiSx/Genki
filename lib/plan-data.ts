@@ -64,7 +64,24 @@ export type PlanWeek = {
 
 /** Allures de référence, en secondes par kilomètre. */
 const EASY_PACE = 415; // ≈ 6:55
-const QUALITY_PACE = 385; // moyenne d'une séance avec échauffement
+const QUALITY_PACE = 365; // moyenne d'une séance avec échauffement
+
+/**
+ * VMA de référence, en km/h : estimée d'après un fractionné court (30/30 à
+ * 1'/1') couru à l'aise à 4:20 /km. Les allures de seuil en découlent.
+ */
+export const VMA_KMH = 14.5;
+
+/** Allure à un pourcentage de la VMA, arrondie à 5 s : « 4:50 ». */
+export function paceAt(percent: number): string {
+  const seconds = Math.round(3600 / (VMA_KMH * percent) / 5) * 5;
+  return `${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, "0")}`;
+}
+
+const SEUIL = paceAt(0.83); // ≈ 5:00
+const SEUIL_LONG = paceAt(0.81); // ≈ 5:05
+const SEUIL_COURT = paceAt(0.86); // ≈ 4:50
+const RAPPEL = paceAt(0.775); // ≈ 5:20
 const LONG_PACE = 430; // ≈ 7:10 sur chemins
 
 const minutes = (m: number) => m * 60;
@@ -81,16 +98,16 @@ const QUALITY: QualityDef[] = [
   { title: "Fartlek", summary: "8 × 1 min vite / 1 min lent", minutes: 50, climb: null, why: "Réveiller la vitesse sans se mettre dans le rouge.", blocks: [warmup(20), { label: "Fartlek", detail: "8 × (1 min soutenue, 1 min très lente)", duration: "16′" }, cooldown(14)] },
   { title: "Footing + lignes droites", summary: "40 min facile + 6 accélérations", minutes: 40, climb: null, why: "Semaine allégée : on garde la fréquence, on baisse la charge.", blocks: [{ label: "Footing", detail: "endurance fondamentale", duration: "32′" }, { label: "Lignes droites", detail: "6 × 80 m en accélérant, retour marché", duration: "8′" }] },
   { title: "Côtes longues", summary: "6 × 1 min 30 en côte (escaliers, pont)", minutes: 60, climb: 150, why: "Plus long en montée : c'est le format des côtes de l'EcoTrail.", blocks: [warmup(), { label: "Côtes longues", detail: "6 × 1 min 30 en montée régulière · descente au trot", duration: "30′" }, cooldown(15)] },
-  { title: "Seuil", summary: "3 × 8 min vers 5:45 /km · récup 2 min", minutes: 60, climb: null, why: "Le seuil fait monter l'allure que tu tiens longtemps.", blocks: [warmup(), { label: "Seuil", detail: "3 × 8 min vers 5:45 /km, récup 2 min trot", duration: "30′" }, cooldown(15)] },
+  { title: "Seuil", summary: `3 × 8 min vers ${SEUIL} /km · récup 2 min`, minutes: 60, climb: null, why: "Le seuil fait monter l'allure que tu tiens longtemps.", blocks: [warmup(), { label: "Seuil", detail: `3 × 8 min vers ${SEUIL} /km, récup 2 min trot`, duration: "30′" }, cooldown(15)] },
   { title: "Seuil en côte", summary: "5 × 3 min en montée + descentes travaillées", minutes: 60, climb: 180, why: "Monter fort puis descendre vite et relâché : les deux s'apprennent.", blocks: [warmup(), { label: "Montées", detail: "5 × 3 min en côte, effort soutenu", duration: "15′" }, { label: "Descentes", detail: "redescendre en foulées rapides et légères", duration: "15′" }, cooldown(15)] },
   { title: "Fartlek léger", summary: "6 × 1 min vite / 1 min lent", minutes: 45, climb: null, why: "Semaine allégée : un peu de rythme, sans fatigue.", blocks: [warmup(20), { label: "Fartlek", detail: "6 × (1 min soutenue, 1 min lente)", duration: "12′" }, cooldown(13)] },
-  { title: "Seuil long", summary: "2 × 15 min vers 5:50 /km · récup 3 min", minutes: 65, climb: null, why: "Tenir l'effort plus longtemps, sans s'arrêter.", blocks: [warmup(), { label: "Seuil", detail: "2 × 15 min vers 5:50 /km, récup 3 min trot", duration: "33′" }, cooldown(17)] },
+  { title: "Seuil long", summary: `2 × 15 min vers ${SEUIL_LONG} /km · récup 3 min`, minutes: 65, climb: null, why: "Tenir l'effort plus longtemps, sans s'arrêter.", blocks: [warmup(), { label: "Seuil", detail: `2 × 15 min vers ${SEUIL_LONG} /km, récup 3 min trot`, duration: "33′" }, cooldown(17)] },
   { title: "Allure course + côtes", summary: "3 × 15 min allure EcoTrail + 6 × 1 min en côte", minutes: 70, climb: 140, why: "Caler l'allure du jour J (≈ 7:00 /km sur chemin) et garder la force.", blocks: [warmup(10), { label: "Allure course", detail: "3 × 15 min vers 7:00 /km, récup 2 min marche", duration: "49′" }, { label: "Côtes", detail: "6 × 1 min en montée", duration: "6′" }, cooldown(5)] },
   { title: "Côtes longues", summary: "8 × 1 min 30 en côte", minutes: 65, climb: 200, why: "Dernier gros bloc de côtes avant le pic.", blocks: [warmup(), { label: "Côtes longues", detail: "8 × 1 min 30 en montée · descente au trot", duration: "35′" }, cooldown(15)] },
-  { title: "Seuil court", summary: "6 × 2 min vers 5:40 /km", minutes: 50, climb: null, why: "Semaine allégée : un rappel de vitesse.", blocks: [warmup(), { label: "Seuil", detail: "6 × 2 min vers 5:40 /km, récup 1 min", duration: "18′" }, cooldown(17)] },
-  { title: "Seuil", summary: "3 × 10 min vers 5:45 /km", minutes: 65, climb: null, why: "Dernière séance dure avant l'affûtage.", blocks: [warmup(), { label: "Seuil", detail: "3 × 10 min vers 5:45 /km, récup 2 min trot", duration: "34′" }, cooldown(16)] },
+  { title: "Seuil court", summary: `6 × 2 min vers ${SEUIL_COURT} /km`, minutes: 50, climb: null, why: "Semaine allégée : un rappel de vitesse.", blocks: [warmup(), { label: "Seuil", detail: `6 × 2 min vers ${SEUIL_COURT} /km, récup 1 min`, duration: "18′" }, cooldown(17)] },
+  { title: "Seuil", summary: `3 × 10 min vers ${SEUIL} /km`, minutes: 65, climb: null, why: "Dernière séance dure avant l'affûtage.", blocks: [warmup(), { label: "Seuil", detail: `3 × 10 min vers ${SEUIL} /km, récup 2 min trot`, duration: "34′" }, cooldown(16)] },
   { title: "Côtes + allure course", summary: "6 × 1 min en côte + 20 min allure EcoTrail", minutes: 60, climb: 120, why: "On garde le rythme, le volume baisse.", blocks: [warmup(), { label: "Côtes", detail: "6 × 1 min en montée", duration: "12′" }, { label: "Allure course", detail: "20 min vers 7:00 /km", duration: "20′" }, cooldown(13)] },
-  { title: "Rappel d'allure", summary: "4 × 5 min allure semi relâchée", minutes: 45, climb: null, why: "Rester vif avant le semi et le trail, sans fatigue.", blocks: [warmup(), { label: "Allure", detail: "4 × 5 min vers 5:50 /km, relâché, récup 2 min", duration: "26′" }, cooldown(4)] },
+  { title: "Rappel d'allure", summary: "4 × 5 min allure semi relâchée", minutes: 45, climb: null, why: "Rester vif avant le semi et le trail, sans fatigue.", blocks: [warmup(), { label: "Allure", detail: `4 × 5 min vers ${RAPPEL} /km, relâché, récup 2 min`, duration: "26′" }, cooldown(4)] },
   { title: "Footing + lignes droites", summary: "35 min facile + 4 accélérations", minutes: 35, climb: null, why: "Semaine de course : les jambes doivent rester légères.", blocks: [{ label: "Footing", detail: "très facile", duration: "30′" }, { label: "Lignes droites", detail: "4 × 80 m, relâché", duration: "5′" }] },
 ];
 

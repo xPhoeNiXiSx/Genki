@@ -109,14 +109,18 @@ export async function ensurePlan(): Promise<void> {
      on conflict (week, position) do nothing`,
     payload,
   );
-  // Un renfo pas encore fait suit le contenu actuel du plan (routine tibias
-  // ajoutée en cours de route…). Les séances faites gardent leur historique.
+  // Une séance pas encore faite suit le contenu actuel du plan (routine
+  // tibias ajoutée, allures recalées sur la VMA…). Les séances faites gardent
+  // leur historique.
   await query(
     `update plan_sessions p
-        set blocks = s.blocks, summary = s.summary, target_seconds = s.target_seconds
-       from json_to_recordset($1::json) as s(week smallint, position smallint, kind text, summary text, blocks jsonb, target_seconds integer)
-      where p.week = s.week and p.position = s.position and p.kind = 'renfo' and s.kind = 'renfo'
-        and p.status <> 'done' and (p.blocks <> s.blocks or p.summary <> s.summary or p.target_seconds <> s.target_seconds)`,
+        set blocks = s.blocks, summary = s.summary, why = s.why, target_seconds = s.target_seconds,
+            target_meters = s.target_meters, target_climb = s.target_climb
+       from json_to_recordset($1::json) as s(week smallint, position smallint, kind text, summary text, why text, blocks jsonb,
+            target_seconds integer, target_meters integer, target_climb integer)
+      where p.week = s.week and p.position = s.position and p.kind = s.kind and p.status <> 'done'
+        and (p.blocks <> s.blocks or p.summary <> s.summary or p.why <> s.why or p.target_seconds <> s.target_seconds
+             or p.target_meters is distinct from s.target_meters or p.target_climb is distinct from s.target_climb)`,
     payload,
   );
 }

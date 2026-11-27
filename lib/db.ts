@@ -68,7 +68,7 @@ export async function isSchemaReady(): Promise<boolean> {
             and exists (select 1 from information_schema.columns
                          where table_schema = 'public'
                            and table_name = 'activities'
-                           and column_name = 'avg_hr') as present`,
+                           and column_name = 'best_speeds') as present`,
   );
   return rows[0]?.present === true;
 }

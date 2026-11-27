@@ -1,6 +1,7 @@
 import type { Activity } from "@/lib/activities";
 import { saveActivities } from "@/lib/activities";
 import { query } from "@/lib/db";
+import { bestSpeeds, runsToAnalyse, saveBestSpeeds } from "@/lib/vma";
 import { fromIntervalsWellness, saveWellness, type IntervalsWellness, type WellnessDay } from "@/lib/wellness";
 
 /**
@@ -149,6 +150,23 @@ export async function syncIntervals(since: string, matchToPlan: (activities: Act
 
   const fresh = await saveActivities(list);
   const checked = await matchToPlan(fresh);
+
+  // Vitesse seconde par seconde des courses récentes, pour estimer la VMA.
+  // Quelques-unes par synchro : les suivantes viendront aux prochaines.
+  try {
+    for (const id of await runsToAnalyse()) {
+      const streams = await fetch(`${API}/activity/${id.replace(/^intervals:/, "")}/streams.json?types=time,velocity_smooth`, { headers, cache: "no-store" });
+      if (!streams.ok && streams.status !== 404) break;
+      const list = streams.ok ? ((await streams.json()) as { type?: string; data?: unknown }[]) : [];
+      const data = (type: string) => {
+        const found = Array.isArray(list) ? list.find((s) => s.type === type)?.data : null;
+        return Array.isArray(found) ? found.map(Number) : [];
+      };
+      await saveBestSpeeds(id, bestSpeeds(data("time"), data("velocity_smooth")));
+    }
+  } catch {
+    // On réessaiera à la prochaine synchro.
+  }
 
   // Les données santé sont un plus : une erreur ici n'empêche pas la synchro.
   try {
