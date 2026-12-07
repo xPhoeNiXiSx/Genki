@@ -2,7 +2,7 @@ import Link from "next/link";
 
 import { parisToday } from "@/lib/dates";
 import { currentWeek, daysToRace, ensureAdjustment, inWeekOrder, listAdjustments, listPlanSessions, weekProgress, withAdjustment, type PlanSession } from "@/lib/plan";
-import { PHASES, PLAN_WEEKS, RACE } from "@/lib/plan-data";
+import { PHASES, PLAN_WEEKS, RACE, WEEKDAYS_FR, plannedDate } from "@/lib/plan-data";
 import { syncIfStale } from "@/lib/sync";
 
 import { databaseBlocker } from "../db-screens";
@@ -85,7 +85,7 @@ export default async function PlanPage({ searchParams }: { searchParams: Promise
         <div style={{ minWidth: 0 }}>
           <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
             {week > 1 ? <Link href={`/plan?semaine=${week - 1}`} className="round" style={{ width: 32, height: 32 }} aria-label="Semaine précédente"><Icon name="back" size={16} /></Link> : null}
-            <h2 className="display" style={{ fontSize: 22 }}>Semaine {week}</h2>
+            <h2 className="display" style={{ fontSize: 22, whiteSpace: "nowrap" }}>Semaine {week}</h2>
             {week < PLAN_WEEKS.length ? <Link href={`/plan?semaine=${week + 1}`} className="round" style={{ width: 32, height: 32 }} aria-label="Semaine suivante"><Icon name="chevron" size={16} /></Link> : null}
           </div>
           <p className="mono muted" style={{ margin: "6px 0 0", fontSize: 11 }}>
@@ -127,6 +127,12 @@ export default async function PlanPage({ searchParams }: { searchParams: Promise
  * intervals.icu relié : les sorties récentes cochent le plan à l'ouverture, au plus
  * toutes les 30 minutes, sans jamais bloquer la page plus de 6 secondes.
  */
+/** « lun. 30/11 ». */
+function dayShort(iso: string): string {
+  const [, m, d] = iso.split("-");
+  return `${WEEKDAYS_FR[(new Date(`${iso}T12:00:00Z`).getUTCDay() + 6) % 7]} ${d}/${m}`;
+}
+
 function SessionCard({ session: s, next }: { session: PlanSession & { adjusted?: boolean }; next: boolean }) {
   const done = s.status === "done";
   const skipped = s.status === "skipped";
@@ -146,8 +152,11 @@ function SessionCard({ session: s, next }: { session: PlanSession & { adjusted?:
         <span aria-label="À faire" style={{ width: 30, height: 30, flex: "none", boxSizing: "border-box", borderRadius: "50%", border: "1.5px dashed rgba(26,26,29,.45)" }} />
       )}
       <span style={{ flex: 1, minWidth: 0, display: "grid", gap: 3 }}>
-        <span className="label" style={{ justifySelf: "start", padding: "2px 8px", borderRadius: 8, fontSize: 9, background: s.kind === "course" ? "var(--volt)" : "var(--ink)", color: s.kind === "course" ? "var(--ink)" : "var(--volt)" }}>
-          {s.kind === "course" ? "Course" : "Renfo"}
+        <span style={{ display: "flex", alignItems: "center", gap: 8 }}>
+          <span className="label" style={{ padding: "2px 8px", borderRadius: 8, fontSize: 9, background: s.kind === "course" ? "var(--volt)" : "var(--ink)", color: s.kind === "course" ? "var(--ink)" : "var(--volt)" }}>
+            {s.kind === "course" ? "Course" : "Renfo"}
+          </span>
+          <span className="mono" style={{ fontSize: 11, color: "var(--grey)" }}>{dayShort(plannedDate(s))}</span>
         </span>
         <span style={{ fontWeight: 900, fontSize: 15, lineHeight: 1.2, textDecoration: skipped ? "line-through" : undefined }}>{s.title}</span>
         <span className="mono" style={{ fontSize: 11, color: done ? "var(--ink)" : "var(--grey)" }}>{done ? planLine(s) : s.summary}{s.adjusted ? " · ajustée" : ""}</span>

@@ -40,7 +40,7 @@ import { fromIntervalsWellness, listWellness, saveWellness } from "../lib/wellne
 import { bodySignals } from "../lib/plan";
 import { bestSpeeds, estimateVma, runsToAnalyse, saveBestSpeeds, vmaFromRuns } from "../lib/vma";
 import { glossaryFor } from "../lib/plan-glossary";
-import { CLUB_TITLE, PLAN_WEEKS, plannedSessions, renfoCircuits } from "../lib/plan-data";
+import { CLUB_TITLE, PLAN_WEEKS, RACE, plannedDate, plannedSessions, renfoCircuits } from "../lib/plan-data";
 import { ensureSchema, isSchemaReady, query, runMigrations, setQueryRunner } from "../lib/db";
 import {
   MAX_FAILURES,
@@ -457,6 +457,21 @@ async function trainingPlan() {
   assert.equal(clubWeek1.at(-1)!.title, CLUB_TITLE);
   assert.deepEqual(inWeekOrder(clubWeek1).map((s) => s.title)[3], CLUB_TITLE);
   assert.ok(!planned.some((s) => s.week === 4 && s.title === CLUB_TITLE));
+  // La semaine type : lundi renfo A, mardi qualité, mercredi renfo B, jeudi club, samedi footing, dimanche sortie longue.
+  assert.deepEqual(inWeekOrder(clubWeek1).map((s) => [plannedDate(s), s.title.split(" ·")[0]]), [
+    ["2026-11-30", "Renfo A"],
+    ["2026-12-01", "Côtes courtes"],
+    ["2026-12-02", "Renfo B"],
+    ["2026-12-03", CLUB_TITLE],
+    ["2026-12-05", "Footing en endurance"],
+    ["2026-12-06", "Sortie longue"],
+  ]);
+  assert.equal(plannedDate(planned.find((s) => s.title === "Semi d'Orvault")!), "2027-03-14");
+  assert.equal(plannedDate(planned.find((s) => s.title.startsWith("EcoTrail"))!), RACE.date);
+  for (const w of PLAN_WEEKS) {
+    const dates = planned.filter((s) => s.week === w.week).map(plannedDate);
+    assert.equal(new Set(dates).size, dates.length, `deux séances le même jour en semaine ${w.week}`);
+  }
   assert.ok(planned.some((s) => s.week === 15 && s.title === "Semi d'Orvault"));
   assert.ok(planned.some((s) => s.week === 16 && s.targetMeters === 45000));
   ok("le plan compte 16 semaines, du 30 novembre à la course, semi d'Orvault et séances club du jeudi compris");

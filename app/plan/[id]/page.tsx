@@ -4,7 +4,7 @@ import { notFound } from "next/navigation";
 import { bestView } from "@/lib/anatomy";
 import { parisToday } from "@/lib/dates";
 import { getIntervalsConnection } from "@/lib/intervals";
-import { CLUB_TITLE, PLAN_WEEKS, RENFO_LEVELS, renfoCircuits } from "@/lib/plan-data";
+import { CLUB_TITLE, PLAN_WEEKS, RENFO_LEVELS, plannedDate, renfoCircuits } from "@/lib/plan-data";
 import { getWatchEntry } from "@/lib/plan-watch";
 import { planExerciseLinks, type PlanExerciseLink } from "@/lib/plan-exercises";
 import { glossaryFor } from "@/lib/plan-glossary";
@@ -99,7 +99,7 @@ export default async function PlanSessionPage({ params }: { params: Promise<{ id
       </div>
 
       {watchable ? (
-        <WatchSheet sessionId={session.id} days={watchDays(session.week)} sentDay={watch?.day ?? null} sentLabel={watch ? dayLabel(watch.day) : null} connected={intervals !== null} />
+        <WatchSheet sessionId={session.id} days={watchDays(session.week)} sentDay={watch?.day ?? null} sentLabel={watch ? dayLabel(watch.day) : null} connected={intervals !== null} plannedDay={plannedDate(session)} />
       ) : null}
 
       {session.status === "done" ? (

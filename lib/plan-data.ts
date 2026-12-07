@@ -398,3 +398,28 @@ export function renfoCircuits(blocks: PlanBlock[], level = 1): Circuit[] | null 
   }
   return circuits;
 }
+
+/** Jours de la semaine, à partir du lundi. */
+export const WEEKDAYS_FR = ["lun.", "mar.", "mer.", "jeu.", "ven.", "sam.", "dim."];
+
+/**
+ * Le jour prévu d'une séance, en jours après le lundi de sa semaine :
+ * lundi renfo A, mardi séance de qualité, mercredi renfo B, jeudi club,
+ * vendredi repos, samedi footing (la veille de la sortie longue, comme en
+ * trail), dimanche sortie longue. Le semi est un dimanche, l'EcoTrail un
+ * samedi ; la semaine de course, le footing passe au jeudi.
+ */
+export function dayOffset(s: { week: number; position: number; title: string; kind: PlanKind }): number {
+  if (s.title.startsWith("Renfo A")) return 0;
+  if (s.title.startsWith("Renfo B")) return 2;
+  if (s.title === CLUB_TITLE) return 3;
+  if (s.title.startsWith("EcoTrail")) return 5;
+  if (s.title === "Semi d'Orvault" || s.title === "Sortie longue") return 6;
+  if (s.position === 0) return s.week === WEEKS.length ? 3 : 5;
+  return 1;
+}
+
+/** Date prévue d'une séance (AAAA-MM-JJ). */
+export function plannedDate(s: { week: number; position: number; title: string; kind: PlanKind }): string {
+  return addDays(PLAN_WEEKS[s.week - 1].monday, dayOffset(s));
+}

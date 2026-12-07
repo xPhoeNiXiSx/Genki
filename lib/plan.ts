@@ -1,5 +1,5 @@
 import { query } from "@/lib/db";
-import { CLUB_TITLE, PLAN_START, PLAN_WEEKS, RENFO_LEVELS, plannedSessions, type PlanBlock, type PlanKind, type PlanWeek } from "@/lib/plan-data";
+import { dayOffset, PLAN_START, PLAN_WEEKS, RENFO_LEVELS, plannedSessions, type PlanBlock, type PlanKind, type PlanWeek } from "@/lib/plan-data";
 import { RUN_TYPES, planKindOf, type Activity } from "@/lib/activities";
 import { parisToday } from "@/lib/dates";
 import { addDays, formOf } from "@/lib/stats";
@@ -125,15 +125,9 @@ export async function ensurePlan(): Promise<void> {
   );
 }
 
-/**
- * Les séances d'une semaine dans l'ordre où on les fait : la séance club du
- * jeudi (enregistrée en dernier) se range juste après la séance de qualité.
- */
-export function inWeekOrder<T extends { position: number; title: string }>(list: T[]): T[] {
-  const club = list.filter((s) => s.title === CLUB_TITLE);
-  const rest = list.filter((s) => s.title !== CLUB_TITLE).sort((a, b) => a.position - b.position);
-  const at = Math.min(3, rest.length);
-  return [...rest.slice(0, at), ...club, ...rest.slice(at)];
+/** Les séances dans l'ordre où on les fait : par jour prévu, puis par position. */
+export function inWeekOrder<T extends { week: number; position: number; title: string; kind: PlanKind }>(list: T[]): T[] {
+  return [...list].sort((a, b) => a.week - b.week || dayOffset(a) - dayOffset(b) || a.position - b.position);
 }
 
 export async function listPlanSessions(): Promise<PlanSession[]> {

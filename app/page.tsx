@@ -2,7 +2,7 @@ import Link from "next/link";
 
 import { parisToday } from "@/lib/dates";
 import { currentWeek, daysToRace, ensureAdjustment, inWeekOrder, listAdjustments, listPlanSessions, withAdjustment, type PlanSession } from "@/lib/plan";
-import { CLUB_TITLE, PLAN_START, RACE } from "@/lib/plan-data";
+import { CLUB_TITLE, PLAN_START, RACE, plannedDate } from "@/lib/plan-data";
 import { listWatchDays } from "@/lib/plan-watch";
 import { activeDays, addDays, formOf, mondayOf, weeklyVolume } from "@/lib/stats";
 import { syncIfStale } from "@/lib/sync";
@@ -49,33 +49,31 @@ export default async function TodayPage() {
     listWellness(addDays(today, -14), today),
   ]);
 
-  // La séance du jour : celle envoyée à la montre pour aujourd'hui, sinon la
-  // première à faire de la semaine (ou de la suite du plan).
-  const todo = sessions.filter((s) => s.status === "todo");
-  const thursday = new Date(`${today}T12:00:00Z`).getUTCDay() === 4;
-  const thisWeek = inWeekOrder(todo.filter((s) => s.week === week));
+  // La séance du jour : celle envoyée à la montre pour aujourd'hui, sinon
+  // celle prévue aujourd'hui, sinon la prochaine à faire.
+  const todo = inWeekOrder(sessions.filter((s) => s.status === "todo"));
+  const dayOf = (s: PlanSession) => watch.get(s.id) ?? plannedDate(s);
   const main =
     todo.find((s) => watch.get(s.id) === today) ??
-    (started && thursday ? thisWeek.find((s) => s.title === CLUB_TITLE) : undefined) ??
-    thisWeek[0] ??
+    todo.find((s) => dayOf(s) === today) ??
+    todo.find((s) => s.week === week && dayOf(s) > today) ??
+    todo.find((s) => s.week === week) ??
     todo.find((s) => s.week > week) ??
     null;
   const session = main ? adjusted(main) : null;
-  const next = main ? todo.find((s) => s !== main && (s.week > main.week || (s.week === main.week && s.position > main.position)) ) ?? null : null;
+  const next = main ? todo.slice(todo.indexOf(main) + 1).find((s) => dayOf(s) >= today) ?? null : null;
   const weekDone = !todo.some((s) => s.week === week);
   const sessionWatch = session ? watch.get(session.id) : undefined;
+  const sessionDay = session ? dayOf(session) : null;
 
   const doneDays = new Set(sessions.filter((s) => s.status === "done" && s.doneAt).map((s) => parisDay(s.doneAt!)));
   const plannedDays = new Map<string, string>();
-  for (const s of todo) {
-    const day = watch.get(s.id);
-    if (day) plannedDays.set(day, s.kind === "renfo" ? "renfo" : "course");
-  }
+  for (const s of todo) plannedDays.set(dayOf(s), s.title === CLUB_TITLE ? "club" : s.kind === "renfo" ? "renfo" : "course");
   const cells: DayCell[] = LETTERS.map((letter, i) => {
     const iso = addDays(monday, i);
     const done = doneDays.has(iso) || active.has(iso);
     if (done) return { iso, letter, mark: "✓", state: "done" };
-    if (iso === today) return { iso, letter, mark: "auj.", state: "today" };
+    if (iso === today) return { iso, letter, mark: plannedDays.get(iso) ?? "auj.", state: "today" };
     const planned = plannedDays.get(iso);
     if (planned) return { iso, letter, mark: planned, state: "planned" };
     return { iso, letter, mark: "", state: "free" };
@@ -103,7 +101,7 @@ export default async function TodayPage() {
         <article className="bib" style={{ marginTop: 18, borderRadius: 26, overflow: "hidden", border: "1.5px solid var(--ink)", transform: "rotate(-1deg)", boxShadow: "0 10px 24px rgba(26,26,29,.12)" }}>
           <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 8, padding: "10px 20px", background: "var(--volt)" }}>
             <span className="label" style={{ fontSize: 10 }}>
-              {!started ? "Première séance" : weekDone ? "Semaine bouclée · ensuite" : sessionWatch === today ? "Séance du jour" : "À faire"} · {session.kind === "course" ? "course" : "renfo"}
+              {!started ? "Première séance" : weekDone ? "Semaine bouclée · ensuite" : sessionDay === today ? "Séance du jour" : sessionDay && sessionDay > today ? `Prochaine · ${weekday(sessionDay)}` : "À faire"} · {session.kind === "course" ? "course" : "renfo"}
             </span>
             {sessionWatch ? <span className="mono" style={{ fontSize: 11, whiteSpace: "nowrap" }}>{sessionWatch === today ? "sur la montre ✓" : `montre · ${weekday(sessionWatch)}`}</span> : null}
           </div>
@@ -187,7 +185,7 @@ export default async function TodayPage() {
             <span style={{ flex: 1, minWidth: 0, display: "grid", gap: 2 }}>
               <strong style={{ fontSize: 15 }}>{next.title}</strong>
               <span className="mono muted" style={{ fontSize: 11 }}>
-                {[watch.get(next.id) ? weekday(watch.get(next.id)!) : next.week !== week ? `S${next.week}` : null, hoursMinutes(adjusted(next).targetSeconds)].filter(Boolean).join(" · ")}
+                {[dayLabel(dayOf(next)), hoursMinutes(adjusted(next).targetSeconds)].join(" · ")}
               </span>
             </span>
             <Icon name="chevron" size={18} />

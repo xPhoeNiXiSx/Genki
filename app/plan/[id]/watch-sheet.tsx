@@ -13,9 +13,9 @@ export type WatchDay = { value: string; label: string; date: string };
  * « Envoyer à la montre » : on choisit le jour, la séance part dans le
  * calendrier intervals.icu, qui la transmet à Garmin Connect.
  */
-export function WatchSheet({ sessionId, days, sentDay, sentLabel, connected }: { sessionId: string; days: WatchDay[]; sentDay: string | null; sentLabel: string | null; connected: boolean }) {
+export function WatchSheet({ sessionId, days, sentDay, sentLabel, connected, plannedDay }: { sessionId: string; days: WatchDay[]; sentDay: string | null; sentLabel: string | null; connected: boolean; plannedDay?: string }) {
   const [open, setOpen] = useState(false);
-  const [day, setDay] = useState(sentDay ?? days[0]?.value ?? "");
+  const [day, setDay] = useState(sentDay ?? days.find((d) => d.value === plannedDay)?.value ?? days[0]?.value ?? "");
   const [sent, send, sending] = useActionState<WatchState, FormData>(sendToWatchAction, {});
   const [removed, remove, removing] = useActionState<WatchState, FormData>(removeFromWatchAction, {});
   const error = sent.error ?? removed.error;
