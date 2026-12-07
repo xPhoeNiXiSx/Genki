@@ -186,6 +186,8 @@ function addDays(iso: string, days: number): string {
  * plan : le club travaille la vitesse, le plan garde côtes et seuil.
  */
 export const CLUB_TITLE = "Séance club (coachée)";
+/** Semaine du test VMA au club (jeudi 10 décembre). */
+export const VMA_TEST_WEEK = 2;
 const CLUB_KM = 11;
 const SCHOOL_HOLIDAYS: [string, string][] = [
   ["2026-12-19", "2027-01-04"], // Noël
@@ -319,7 +321,22 @@ export function plannedSessions(): PlannedSession[] {
     }
 
     // Ajoutée en dernière position : les séances déjà enregistrées gardent la leur.
-    if (PLAN_WEEKS[i].club) {
+    if (PLAN_WEEKS[i].club && week === VMA_TEST_WEEK) {
+      list.push({
+        kind: "course",
+        title: CLUB_TITLE,
+        summary: "jeudi soir · test VMA avec le coach",
+        why: "Le test donne ta vraie VMA : toutes les allures de seuil et de fractionné du plan en découlent. Arrive reposé : le renfo B passe au vendredi cette semaine.",
+        blocks: [
+          { label: "Échauffement du club", detail: "celui du coach, avec quelques accélérations", duration: "20′" },
+          { label: "Test VMA", detail: "à fond jusqu'au bout ; note ton dernier palier (km/h) ou ta distance", duration: "15′" },
+          { label: "Retour au calme", detail: "trot très lent puis marche", duration: "15′" },
+        ],
+        targetSeconds: minutes(50),
+        targetMeters: 7000,
+        targetClimb: null,
+      });
+    } else if (PLAN_WEEKS[i].club) {
       list.push({
         kind: "course",
         title: CLUB_TITLE,
@@ -411,7 +428,8 @@ export const WEEKDAYS_FR = ["lun.", "mar.", "mer.", "jeu.", "ven.", "sam.", "dim
  */
 export function dayOffset(s: { week: number; position: number; title: string; kind: PlanKind }): number {
   if (s.title.startsWith("Renfo A")) return 0;
-  if (s.title.startsWith("Renfo B")) return 2;
+  // La veille du test VMA, pas de renfo excentrique : il passe au vendredi.
+  if (s.title.startsWith("Renfo B")) return s.week === VMA_TEST_WEEK ? 4 : 2;
   if (s.title === CLUB_TITLE) return 3;
   if (s.title.startsWith("EcoTrail")) return 5;
   if (s.title === "Semi d'Orvault" || s.title === "Sortie longue") return 6;

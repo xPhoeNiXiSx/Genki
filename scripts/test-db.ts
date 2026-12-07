@@ -467,6 +467,9 @@ async function trainingPlan() {
     ["2026-12-06", "Sortie longue"],
   ]);
   assert.equal(plannedDate(planned.find((s) => s.title === "Semi d'Orvault")!), "2027-03-14");
+  const week2 = planned.filter((s) => s.week === 2);
+  assert.match(week2.find((s) => s.title === CLUB_TITLE)!.summary, /test VMA/);
+  assert.equal(plannedDate(week2.find((s) => s.title.startsWith("Renfo B"))!), "2026-12-11");
   assert.equal(plannedDate(planned.find((s) => s.title.startsWith("EcoTrail"))!), RACE.date);
   for (const w of PLAN_WEEKS) {
     const dates = planned.filter((s) => s.week === w.week).map(plannedDate);
