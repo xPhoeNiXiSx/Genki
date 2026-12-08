@@ -459,9 +459,19 @@ async function trainingPlan() {
     assert.equal(w.km, Math.round(runs.reduce((sum, s) => sum + (s.targetMeters ?? 0), 0) / 1000), `semaine ${w.week}`);
   }
   assert.equal(PLAN_WEEKS[0].km - PLAN_WEEKS[0].baseKm, 7); // test VMA au club
-  assert.equal(planned.length, 14 * 5 + 4 + 10 + 2);
+  assert.equal(planned.length, 14 * 5 + 4 + 10 + 3);
   // Semaines sans club ni allégement (vacances) : un footing le jeudi garde 4 sorties.
-  assert.deepEqual(planned.filter((s) => s.title === THURSDAY_RUN_TITLE).map((s) => [s.week, plannedDate(s)]), [[4, "2026-12-31"], [12, "2027-02-25"]]);
+  assert.deepEqual(planned.filter((s) => s.title === THURSDAY_RUN_TITLE).map((s) => [s.week, plannedDate(s)]), [[3, "2026-12-24"], [4, "2026-12-31"], [12, "2027-02-25"]]);
+  // Pas de semaine allégée aux fêtes : une toutes les 4-5 semaines (S5, S9), puis l'affûtage.
+  assert.deepEqual(PLAN_WEEKS.filter((w) => w.light).map((w) => w.week), [5, 9, 15]);
+  // Un plan varié : footings et sorties longues ne se répètent pas d'une semaine à l'autre.
+  for (const w of PLAN_WEEKS.slice(1, -2)) {
+    const at = (week: number, pick: (s: (typeof planned)[number]) => boolean) => planned.find((s) => s.week === week && pick(s))?.summary.replace(/^[^·]+· /, "");
+    const footingOf = (s: (typeof planned)[number]) => s.position === 0;
+    const longOf = (s: (typeof planned)[number]) => s.title === "Sortie longue";
+    assert.notEqual(at(w.week, footingOf), at(w.week - 1, footingOf), `footing identique en semaines ${w.week - 1} et ${w.week}`);
+    if (at(w.week, longOf) && at(w.week - 1, longOf)) assert.notEqual(at(w.week, longOf), at(w.week - 1, longOf), `sortie longue identique en semaines ${w.week - 1} et ${w.week}`);
+  }
   // Volume : jamais plus de 20 % au-dessus de la dernière semaine pleine (hors semaine 1, semi et course).
   let lastFull = PLAN_WEEKS[0].km;
   for (const w of PLAN_WEEKS.slice(1, -2)) {
@@ -623,7 +633,7 @@ async function trainingPlan() {
   const full = [mk("course", "done", 5), mk("renfo", "done", 5), mk("course", "done", 5), mk("renfo", "todo"), mk("course", "done", 5)];
   assert.equal(decideAdjustment(1, full).factor, 1);
   assert.equal(decideAdjustment(2, full).factor, 1.05);
-  assert.equal(decideAdjustment(3, full).factor, 1); // semaine allégée des fêtes
+  assert.equal(decideAdjustment(5, full).factor, 1); // semaine allégée
   assert.equal(decideAdjustment(3, [mk("course", "skipped"), mk("course", "todo"), mk("course", "done", 3), mk("renfo", "done")]).factor, 0.8);
   assert.equal(decideAdjustment(3, [mk("course", "done", 2), mk("course", "done", 1), mk("course", "done", 3)]).factor, 0.85);
   const oneMissed = decideAdjustment(3, [mk("course", "skipped"), mk("course", "done", 3), mk("course", "done", 3), mk("renfo", "todo"), mk("renfo", "todo")]);

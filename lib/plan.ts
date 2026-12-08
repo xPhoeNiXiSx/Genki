@@ -508,7 +508,14 @@ export function renfoLevel(sessions: PlanSession[]): RenfoLevel {
   return { level, reason };
 }
 
-const ADJUSTABLE = new Set(["Footing en endurance", "Sortie longue"]);
+/**
+ * Ce que l'ajustement allonge ou raccourcit : le footing du samedi (en
+ * première position, quelle que soit sa variante) et la sortie longue.
+ * Les séances de qualité, le club, le semi et la course ne bougent pas.
+ */
+function adjustable(session: Pick<PlanSession, "position" | "title" | "kind" | "week">): boolean {
+  return session.kind === "course" && (session.title === "Sortie longue" || (session.position === 0 && session.week < PLAN_WEEKS.length));
+}
 
 function roundMinutes(seconds: number): number {
   return Math.max(5, Math.round(seconds / 300) * 5);
@@ -521,20 +528,33 @@ function minutesLabel(total: number, unit = "′"): string {
   return m ? `${h} h ${String(m).padStart(2, "0")}` : `${h} h`;
 }
 
-/** La séance telle qu'à faire, ajustement compris. */
+/** « 45′ », « 1 h 20 », « 2 h » → minutes ; null si ce n'est pas une durée. */
+function blockMinutes(duration: string): number | null {
+  const h = duration.match(/^(\d+)\s*h(?:\s*(\d+))?$/);
+  if (h) return Number(h[1]) * 60 + Number(h[2] ?? 0);
+  const m = duration.match(/^(\d+)\s*′$/);
+  return m ? Number(m[1]) : null;
+}
+
+/**
+ * La séance telle qu'à faire, ajustement compris : la différence de durée
+ * va au plus long bloc (l'endurance), les autres (échauffement, gammes,
+ * passages à allure…) restent tels quels.
+ */
 export function withAdjustment(session: PlanSession, factor: number | undefined): PlanSession & { adjusted: boolean } {
-  if (!factor || factor === 1 || session.status !== "todo" || !ADJUSTABLE.has(session.title)) return { ...session, adjusted: false };
+  if (!factor || factor === 1 || session.status !== "todo" || !adjustable(session)) return { ...session, adjusted: false };
+  const before = Math.round(session.targetSeconds / 60);
   const total = roundMinutes(session.targetSeconds * factor);
-  const rest = session.summary.split(" · ").slice(1);
-  const long = session.title === "Sortie longue";
+  const lengths = session.blocks.map((b) => blockMinutes(b.duration) ?? 0);
+  const main = lengths.indexOf(Math.max(...lengths));
+  const [first, ...rest] = session.summary.split(" · ");
+  const leadsWithDuration = /^\d+\s*(min|h)/.test(first);
   return {
     ...session,
     adjusted: true,
     targetSeconds: total * 60,
     targetMeters: session.targetMeters ? Math.round((session.targetMeters * factor) / 100) * 100 : null,
-    summary: [minutesLabel(total, " min"), ...rest].join(" · "),
-    blocks: long
-      ? session.blocks.map((b, i) => (i === 1 ? { ...b, duration: minutesLabel(total - 20) } : b))
-      : session.blocks.map((b) => ({ ...b, duration: minutesLabel(total) })),
+    summary: leadsWithDuration ? [minutesLabel(total, " min"), ...rest].join(" · ") : session.summary,
+    blocks: session.blocks.map((b, i) => (i === main ? { ...b, duration: minutesLabel(Math.max(5, lengths[i] + total - before)) } : b)),
   };
 }

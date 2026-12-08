@@ -101,42 +101,102 @@ type QualityDef = { title: string; summary: string; blocks: PlanBlock[]; minutes
 const warmup = (m = 15): PlanBlock => ({ label: "Échauffement", detail: "footing très facile, 7:15 /km et plus", duration: `${m}′` });
 const cooldown = (m = 10): PlanBlock => ({ label: "Retour au calme", detail: "trot léger puis marche", duration: `${m}′` });
 
+/** Séance de qualité de chaque semaine, dans l'ordre : on alterne côtes, vitesse et seuil. */
 const QUALITY: QualityDef[] = [
   { title: "Côtes courtes", summary: "8 × 30 s en côte · récup en descendant", minutes: 50, climb: 90, why: "Force dans les jambes sans traumatisme. Prends une seule côte et fais-la en boucle.", blocks: [warmup(), { label: "Côtes", detail: "8 × 30 s en montée, appuis dynamiques · descente en trottinant", duration: "20′" }, cooldown(15)] },
+  { title: "Fartlek", summary: "8 × 1 min vite / 1 min lent", minutes: 50, climb: null, why: "Réveiller la vitesse sans se mettre dans le rouge : le « vite » est soutenu mais contrôlé.", blocks: [warmup(20), { label: "Fartlek", detail: "8 × (1 min soutenue, 1 min très lente)", duration: "16′" }, cooldown(14)] },
   { title: "Côtes courtes", summary: "10 × 30 s en côte · récup en descendant", minutes: 55, climb: 110, why: "On ajoute deux répétitions : même côte, même qualité de foulée.", blocks: [warmup(), { label: "Côtes", detail: "10 × 30 s en montée · descente en trottinant", duration: "25′" }, cooldown(15)] },
-  { title: "Footing + lignes droites", summary: "40 min facile + 6 accélérations", minutes: 40, climb: null, why: "Semaine allégée : on garde la fréquence, on baisse la charge.", blocks: [{ label: "Footing", detail: "endurance fondamentale", duration: "32′" }, { label: "Lignes droites", detail: "6 × 80 m en accélérant, retour marché", duration: "8′" }] },
   { title: "Côtes longues", summary: "6 × 1 min 30 en côte (escaliers, pont)", minutes: 60, climb: 150, why: "Plus long en montée : c'est le format des côtes de l'EcoTrail.", blocks: [warmup(), { label: "Côtes longues", detail: "6 × 1 min 30 en montée régulière · descente au trot", duration: "30′" }, cooldown(15)] },
+  { title: "Fartlek léger", summary: "6 × 1 min vite / 1 min lent", minutes: 45, climb: null, why: "Semaine allégée : un peu de rythme, sans fatigue.", blocks: [warmup(20), { label: "Fartlek", detail: "6 × (1 min soutenue, 1 min lente)", duration: "12′" }, cooldown(13)] },
   { title: "Seuil", summary: `3 × 8 min vers ${SEUIL} /km · récup 2 min`, minutes: 60, climb: null, why: "Le seuil fait monter l'allure que tu tiens longtemps.", blocks: [warmup(), { label: "Seuil", detail: `3 × 8 min vers ${SEUIL} /km, récup 2 min trot`, duration: "30′" }, cooldown(15)] },
   { title: "Seuil en côte", summary: "5 × 3 min en montée + descentes travaillées", minutes: 60, climb: 180, why: "Monter fort puis descendre vite et relâché : les deux s'apprennent.", blocks: [warmup(), { label: "Montées", detail: "5 × 3 min en côte, effort soutenu", duration: "15′" }, { label: "Descentes", detail: "redescendre en foulées rapides et légères", duration: "15′" }, cooldown(15)] },
-  { title: "Fartlek léger", summary: "6 × 1 min vite / 1 min lent", minutes: 45, climb: null, why: "Semaine allégée : un peu de rythme, sans fatigue.", blocks: [warmup(20), { label: "Fartlek", detail: "6 × (1 min soutenue, 1 min lente)", duration: "12′" }, cooldown(13)] },
   { title: "Seuil long", summary: `2 × 15 min vers ${SEUIL_LONG} /km · récup 3 min`, minutes: 65, climb: null, why: "Tenir l'effort plus longtemps, sans s'arrêter.", blocks: [warmup(), { label: "Seuil", detail: `2 × 15 min vers ${SEUIL_LONG} /km, récup 3 min trot`, duration: "33′" }, cooldown(17)] },
-  { title: "Allure course + côtes", summary: "3 × 15 min allure EcoTrail + 6 × 1 min en côte", minutes: 70, climb: 140, why: "Caler l'allure du jour J (≈ 7:00 /km sur chemin) et garder la force.", blocks: [warmup(10), { label: "Allure course", detail: "3 × 15 min vers 7:00 /km, récup 2 min marche", duration: "49′" }, { label: "Côtes", detail: "6 × 1 min en montée", duration: "6′" }, cooldown(5)] },
-  { title: "Côtes longues", summary: "8 × 1 min 30 en côte", minutes: 65, climb: 200, why: "Dernier gros bloc de côtes avant le pic.", blocks: [warmup(), { label: "Côtes longues", detail: "8 × 1 min 30 en montée · descente au trot", duration: "35′" }, cooldown(15)] },
   { title: "Seuil court", summary: `6 × 2 min vers ${SEUIL_COURT} /km`, minutes: 50, climb: null, why: "Semaine allégée : un rappel de vitesse.", blocks: [warmup(), { label: "Seuil", detail: `6 × 2 min vers ${SEUIL_COURT} /km, récup 1 min`, duration: "18′" }, cooldown(17)] },
+  { title: "Allure course + côtes", summary: "3 × 15 min allure EcoTrail + 6 × 1 min en côte", minutes: 70, climb: 140, why: "Caler l'allure du jour J (≈ 7:00 /km sur chemin) et garder la force.", blocks: [warmup(10), { label: "Allure course", detail: "3 × 15 min vers 7:00 /km, récup 2 min marche", duration: "49′" }, { label: "Côtes", detail: "6 × 1 min en montée", duration: "6′" }, cooldown(5)] },
+  { title: "Côtes longues", summary: "8 × 1 min 30 en côte", minutes: 65, climb: 200, why: "Semaine d'enchaînement : les côtes le mardi, footing long et sortie longue le week-end.", blocks: [warmup(), { label: "Côtes longues", detail: "8 × 1 min 30 en montée · descente au trot", duration: "35′" }, cooldown(15)] },
   { title: "Seuil", summary: `3 × 10 min vers ${SEUIL} /km`, minutes: 65, climb: null, why: "Dernière séance dure avant l'affûtage.", blocks: [warmup(), { label: "Seuil", detail: `3 × 10 min vers ${SEUIL} /km, récup 2 min trot`, duration: "34′" }, cooldown(16)] },
   { title: "Côtes + allure course", summary: "6 × 1 min en côte + 20 min allure EcoTrail", minutes: 60, climb: 120, why: "On garde le rythme, le volume baisse.", blocks: [warmup(), { label: "Côtes", detail: "6 × 1 min en montée", duration: "12′" }, { label: "Allure course", detail: "20 min vers 7:00 /km", duration: "20′" }, cooldown(13)] },
   { title: "Rappel d'allure", summary: "4 × 5 min allure semi relâchée", minutes: 45, climb: null, why: "Rester vif avant le semi et le trail, sans fatigue.", blocks: [warmup(), { label: "Allure", detail: `4 × 5 min vers ${RAPPEL} /km, relâché, récup 2 min`, duration: "26′" }, cooldown(4)] },
   { title: "Footing + lignes droites", summary: "35 min facile + 4 accélérations", minutes: 35, climb: null, why: "Semaine de course : les jambes doivent rester légères.", blocks: [{ label: "Footing", detail: "très facile", duration: "30′" }, { label: "Lignes droites", detail: "4 × 80 m, relâché", duration: "5′" }] },
 ];
 
-type WeekDef = { phase: Phase; title: string; easy: number; long: number; longClimb: number; tip: string; light?: boolean };
+type FootingKind = "ef" | "gammes" | "vallonne" | "chemins" | "lignes" | "progressif";
+type LongKind = "base" | "chemins" | "marche" | "actif" | "ravito" | "sac" | "allure" | "fatigue" | "pic" | "finale";
+type WeekDef = { phase: Phase; title: string; easy: number; long: number; longClimb: number; footing: FootingKind; sortie: LongKind; tip: string; light?: boolean };
+
+type Content = { title: string; summary: string; why: string; blocks: PlanBlock[] };
+
+/** Le footing du samedi, varié d'une semaine à l'autre. */
+function footing(kind: FootingKind, m: number, enchainement: boolean): Content {
+  const ef = (minutes: number): PlanBlock => ({ label: "Endurance fondamentale", detail: "6:45–7:15 /km, en aisance respiratoire", duration: `${minutes}′` });
+  switch (kind) {
+    case "gammes":
+      return { title: "Footing + gammes", summary: `${m} min · dont 10 min d'éducatifs`, why: "Les gammes rendent la foulée plus économique et plus réactive, sans fatigue.", blocks: [ef(m - 15), { label: "Gammes", detail: "montées de genoux, talons-fesses, pas chassés, foulées bondissantes : 2 × 20 m chacun", duration: "10′" }, ef(5)] };
+    case "vallonne":
+      return { title: "Footing vallonné", summary: `${m} min · sur un parcours avec des bosses`, why: "Habituer les jambes aux changements de pente, sans intensité.", blocks: [{ label: "Endurance vallonnée", detail: "monte les bosses en trottinant sans accélérer, redescends relâché", duration: `${m}′` }] };
+    case "chemins":
+      return { title: "Footing nature", summary: `${m} min · sur chemins ou sentiers`, why: "Le terrain du trail : chevilles et équilibre travaillent sans y penser.", blocks: [{ label: "Endurance sur chemins", detail: "6:45–7:15 /km, regard 3 m devant, pieds attentifs", duration: `${m}′` }] };
+    case "lignes":
+      return { title: "Footing + lignes droites", summary: `${m} min · 6 accélérations à la fin`, why: "Finir par quelques accélérations réveille la foulée sans fatiguer.", blocks: [ef(m - 8), { label: "Lignes droites", detail: "6 × 80 m en accélérant, retour marché", duration: "8′" }] };
+    case "progressif":
+      return { title: "Footing progressif", summary: `${m} min · les 10 dernières en endurance active`, why: "Accélérer un peu en fin de sortie apprend à finir bien quand on est fatigué.", blocks: [ef(m - 10), { label: "Endurance active", detail: "vers 6:00–6:15 /km, sans forcer", duration: "10′" }] };
+    default:
+      return {
+        title: "Footing en endurance",
+        summary: `${m} min · 6:45–7:15 /km`,
+        why: enchainement ? "Le jour qui précède la sortie longue : on enchaîne pour courir sur jambes fatiguées." : "La base : du volume facile, sans fatigue.",
+        blocks: [ef(m)],
+      };
+  }
+}
+
+/** La sortie longue du dimanche, variée d'une semaine à l'autre. */
+function longRun(kind: LongKind, m: number): Content {
+  const fm = formatMinutes(m);
+  const start: PlanBlock = { label: "Mise en route", detail: "très facile, 7:15 /km et plus", duration: "10′" };
+  const end: PlanBlock = { label: "Retour au calme", detail: "trot léger puis marche", duration: "10′" };
+  const ef = (minutes: number, detail = "6:45–7:15 /km · marche dans les côtes raides"): PlanBlock => ({ label: "Endurance fondamentale", detail, duration: formatMinutes(minutes) });
+  const base = "La sortie longue construit l'endurance du jour J. Bois toutes les 20 min.";
+  switch (kind) {
+    case "chemins":
+      return { title: "Sortie longue", summary: `${fm} · EF sur chemins`, why: base, blocks: [start, ef(m - 20, "6:45–7:15 /km sur sentiers · marche les côtes raides"), end] };
+    case "marche":
+      return { title: "Sortie longue", summary: `${fm} · côtes en marche active`, why: "En trail, on marche les côtes raides : autant l'apprendre. Marche active, mains sur les cuisses, sans s'arrêter.", blocks: [start, ef(m - 20, "en EF ; chaque côte raide en marche active, mains sur les cuisses"), end] };
+    case "actif":
+      return { title: "Sortie longue", summary: `${fm} · dont 3 × 10 min en endurance active`, why: "Quelques passages un cran plus vite au milieu de la sortie : l'allure tient même quand la durée monte.", blocks: [start, ef(m - 65), { label: "Endurance active", detail: "3 × 10 min vers 6:00–6:15 /km, récup 5 min EF", duration: "45′" }, end] };
+    case "ravito":
+      return { title: "Sortie longue", summary: `${fm} · test ravitaillement`, why: "Manger en courant s'apprend : teste ce que tu prendras le jour J, pour éviter les surprises.", blocks: [start, ef(m - 20, "6:45–7:15 /km · mange toutes les 40 min, bois toutes les 20"), end] };
+    case "sac":
+      return { title: "Sortie longue", summary: `${fm} · avec le sac de course`, why: "Courir avec le sac, les flasques et le matériel obligatoire, pour que rien ne frotte le jour J.", blocks: [start, ef(m - 20, "6:45–7:15 /km avec sac, flasques et matériel obligatoire"), end] };
+    case "allure":
+      return { title: "Sortie longue", summary: `${fm} · dont 3 × 15 min allure EcoTrail`, why: "Caler l'allure du jour J au milieu d'une longue sortie, pour la sentir sans réfléchir.", blocks: [start, ef(m - 80), { label: "Allure EcoTrail", detail: "3 × 15 min vers 7:00 /km, récup 5 min EF", duration: "60′" }, end] };
+    case "fatigue":
+      return { title: "Sortie longue", summary: `${fm} · sur jambes fatiguées`, why: "Le lendemain du footing long : on court comme en deuxième moitié de trail.", blocks: [start, ef(m - 20, "6:45–7:15 /km : le footing d'hier pèse, c'est voulu · marche les côtes"), end] };
+    case "pic":
+      return { title: "Sortie longue", summary: `${fm} · ≈ 30 km sur chemins, tenue de course`, why: "La répétition générale : tenue, sac, ravitaillement et allure du jour J.", blocks: [start, ef(m - 20, "tenue, sac et ravitaillement du jour J · marche les côtes raides"), end] };
+    case "finale":
+      return { title: "Sortie longue", summary: `${fm} · la dernière demi-heure à allure EcoTrail`, why: "Dernière sortie longue : on finit à l'allure du jour J, sans se cramer.", blocks: [start, ef(m - 50), { label: "Allure EcoTrail", detail: "30 min vers 7:00 /km", duration: "30′" }, end] };
+    default:
+      return { title: "Sortie longue", summary: `${fm} · EF · boucle avec les côtes du coin`, why: `${base} Teste ce que tu mangeras en course.`, blocks: [start, ef(m - 20), end] };
+  }
+}
 
 const WEEKS: WeekDef[] = [
-  { phase: "Fondation", title: "Reprise structurée", easy: 45, long: 80, longClimb: 100, tip: "Garde l'endurance vraiment facile : tu dois pouvoir parler en courant." },
-  { phase: "Fondation", title: "Endurance + côtes courtes", easy: 45, long: 95, longClimb: 120, tip: "Repère une côte de 30 à 60 s près de chez toi : elle servira tout le plan." },
-  { phase: "Fondation", title: "Allégée · fêtes", easy: 40, long: 75, longClimb: 80, tip: "Semaine allégée : c'est pendant le repos que le corps progresse.", light: true },
-  { phase: "Développement", title: "Côtes longues", easy: 50, long: 110, longClimb: 160, tip: "Pas de grande côte ? Les escaliers et les ponts sur la Loire font très bien l'affaire." },
-  { phase: "Développement", title: "Seuil", easy: 55, long: 125, longClimb: 180, tip: "Sur la sortie longue, bois toutes les 20 min, même sans soif." },
-  { phase: "Développement", title: "Seuil en côte + descentes", easy: 55, long: 140, longClimb: 200, tip: "En descente : petits pas rapides, buste légèrement en avant." },
-  { phase: "Développement", title: "Semaine allégée", easy: 45, long: 100, longClimb: 120, tip: "Semaine allégée : dors plus, cours moins.", light: true },
-  { phase: "Développement", title: "Sortie longue sur chemins", easy: 60, long: 155, longClimb: 240, tip: "Teste ce que tu mangeras en course : gel, pâte de fruit, compote." },
-  { phase: "Spécifique", title: "Allure course + côtes", easy: 60, long: 170, longClimb: 260, tip: "Cours avec ton sac et ton matériel de course, pour t'y habituer." },
-  { phase: "Spécifique", title: "Enchaînement samedi-dimanche", easy: 90, long: 185, longClimb: 300, tip: "Enchaînement : footing la veille de la sortie longue, pour courir fatigué." },
-  { phase: "Spécifique", title: "Semaine allégée", easy: 45, long: 120, longClimb: 150, tip: "Semaine allégée avant le pic : ne rattrape rien.", light: true },
-  { phase: "Spécifique", title: "Pic · 30 km sur chemins", easy: 60, long: 210, longClimb: 350, tip: "La plus longue sortie du plan : en endurance, en marchant les côtes raides." },
-  { phase: "Affûtage", title: "On garde le rythme", easy: 55, long: 150, longClimb: 200, tip: "Le volume baisse, l'intensité reste : c'est normal de se sentir en forme." },
-  { phase: "Affûtage", title: "Semi d'Orvault en endurance", easy: 40, long: 0, longClimb: 0, tip: "Le semi n'est pas l'objectif : cours-le en endurance active, sans finir à fond." },
-  { phase: "Affûtage", title: "Semaine de course", easy: 25, long: 0, longClimb: 0, tip: "Dors, mange normalement, prépare ton sac dès jeudi.", light: true },
+  { phase: "Fondation", title: "Reprise structurée", easy: 45, long: 80, longClimb: 100, footing: "ef", sortie: "base", tip: "Garde l'endurance vraiment facile : tu dois pouvoir parler en courant." },
+  { phase: "Fondation", title: "Vitesse en douceur", easy: 45, long: 95, longClimb: 110, footing: "gammes", sortie: "chemins", tip: "Le fartlek se court relâché : épaules basses, regard loin." },
+  { phase: "Fondation", title: "Fêtes : on construit", easy: 50, long: 105, longClimb: 130, footing: "vallonne", sortie: "marche", tip: "Pas de club pendant les vacances : un footing le jeudi garde le rythme. Cours le matin, avant les repas de fête." },
+  { phase: "Développement", title: "Côtes longues", easy: 50, long: 115, longClimb: 150, footing: "chemins", sortie: "actif", tip: "Pas de grande côte ? Les escaliers et les ponts sur la Loire font très bien l'affaire." },
+  { phase: "Développement", title: "Semaine allégée", easy: 40, long: 90, longClimb: 90, footing: "ef", sortie: "base", tip: "Semaine allégée après 4 semaines de construction : c'est maintenant que le corps assimile, et que les tibias récupèrent.", light: true },
+  { phase: "Développement", title: "Seuil", easy: 55, long: 125, longClimb: 180, footing: "lignes", sortie: "marche", tip: "Sur la sortie longue, bois toutes les 20 min, même sans soif." },
+  { phase: "Développement", title: "Seuil en côte + descentes", easy: 55, long: 140, longClimb: 200, footing: "progressif", sortie: "ravito", tip: "En descente : petits pas rapides, buste légèrement en avant." },
+  { phase: "Développement", title: "Sortie longue sur chemins", easy: 60, long: 155, longClimb: 240, footing: "vallonne", sortie: "sac", tip: "Teste ce que tu mangeras en course : gel, pâte de fruit, compote." },
+  { phase: "Développement", title: "Semaine allégée", easy: 45, long: 110, longClimb: 120, footing: "gammes", sortie: "chemins", tip: "Semaine allégée avant le bloc spécifique : dors plus, cours moins, ne rattrape rien.", light: true },
+  { phase: "Spécifique", title: "Allure course + côtes", easy: 60, long: 170, longClimb: 260, footing: "chemins", sortie: "allure", tip: "Cours avec ton sac et ton matériel de course, pour t'y habituer." },
+  { phase: "Spécifique", title: "Enchaînement samedi-dimanche", easy: 90, long: 185, longClimb: 300, footing: "ef", sortie: "fatigue", tip: "Enchaînement : footing long la veille de la sortie longue, pour courir fatigué comme en fin de trail." },
+  { phase: "Spécifique", title: "Pic · 30 km sur chemins", easy: 60, long: 210, longClimb: 350, footing: "lignes", sortie: "pic", tip: "La plus longue sortie du plan : en endurance, en marchant les côtes raides." },
+  { phase: "Affûtage", title: "On garde le rythme", easy: 55, long: 150, longClimb: 200, footing: "progressif", sortie: "finale", tip: "Le volume baisse, l'intensité reste : c'est normal de se sentir en forme." },
+  { phase: "Affûtage", title: "Semi d'Orvault en endurance", easy: 40, long: 0, longClimb: 0, footing: "ef", sortie: "base", tip: "Le semi n'est pas l'objectif : cours-le en endurance active, sans finir à fond." },
+  { phase: "Affûtage", title: "Semaine de course", easy: 25, long: 0, longClimb: 0, footing: "ef", sortie: "base", tip: "Dors, mange normalement, prépare ton sac dès jeudi.", light: true },
 ];
 
 const RENFO_A: PlanBlock[] = [
@@ -240,15 +300,15 @@ export function plannedSessions(): PlannedSession[] {
     const renfoMinutes = w.phase === "Fondation" ? 38 : w.phase !== "Affûtage" ? 43 : last ? 20 : 30;
     const list: Omit<PlannedSession, "week" | "position">[] = [];
 
+    const easy = last
+      ? { title: "Footing tranquille", summary: `${w.easy} min · 6:45–7:15 /km`, why: "Deux jours avant la course : juste dérouler les jambes.", blocks: [{ label: "Endurance fondamentale", detail: "6:45–7:15 /km, en aisance respiratoire", duration: `${w.easy}′` }] }
+      : footing(w.footing, w.easy, w.title.startsWith("Enchaînement"));
     list.push({
       kind: "course",
-      title: last ? "Footing tranquille" : "Footing en endurance",
-      summary: `${w.easy} min · 6:45–7:15 /km`,
-      why: w.title.startsWith("Enchaînement") ? "Le jour qui précède la sortie longue : on enchaîne pour courir sur jambes fatiguées." : "La base : du volume facile, sans fatigue.",
-      blocks: [{ label: "Endurance fondamentale", detail: "6:45–7:15 /km, en aisance respiratoire", duration: `${w.easy}′` }],
+      ...easy,
       targetSeconds: minutes(w.easy),
       targetMeters: metersAt(minutes(w.easy), EASY_PACE),
-      targetClimb: null,
+      targetClimb: w.footing === "vallonne" && !last ? Math.round(w.easy * 1.5) : null,
     });
 
     list.push({
@@ -321,14 +381,7 @@ export function plannedSessions(): PlannedSession[] {
     } else {
       list.push({
         kind: "course",
-        title: "Sortie longue",
-        summary: `${formatMinutes(w.long)} · EF · boucle avec les côtes du coin`,
-        why: "La sortie longue construit l'endurance du jour J. Bois toutes les 20 min et teste ce que tu mangeras en course.",
-        blocks: [
-          { label: "Mise en route", detail: "très facile, 7:15 /km et plus", duration: "10′" },
-          { label: "Endurance fondamentale", detail: "6:45–7:15 /km · marche dans les côtes raides", duration: formatMinutes(w.long - 20) },
-          { label: "Retour au calme", detail: "trot léger puis marche", duration: "10′" },
-        ],
+        ...longRun(w.sortie, w.long),
         targetSeconds: minutes(w.long),
         targetMeters: metersAt(minutes(w.long), LONG_PACE),
         targetClimb: w.longClimb,
