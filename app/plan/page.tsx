@@ -29,6 +29,8 @@ export default async function PlanPage({ searchParams }: { searchParams: Promise
   const adjustment = week === now ? await ensureAdjustment(now, sessions) : (await listAdjustments()).get(week);
   const list = inWeekOrder(sessions.filter((s) => s.week === week)).map((s) => withAdjustment(s, adjustment?.factor));
   const kmDone = Math.round(info.metersDone / 100) / 10;
+  // Km prévus : la somme des séances de course de la semaine, ajustement compris.
+  const kmPlanned = Math.round(list.filter((s) => s.kind === "course").reduce((sum, s) => sum + (s.targetMeters ?? 0), 0) / 1000);
   const days = daysToRace(today, RACE.date);
   const sunday = new Date(`${info.monday}T12:00:00Z`);
   sunday.setUTCDate(sunday.getUTCDate() + 6);
@@ -89,16 +91,16 @@ export default async function PlanPage({ searchParams }: { searchParams: Promise
             {week < PLAN_WEEKS.length ? <Link href={`/plan?semaine=${week + 1}`} className="round" style={{ width: 32, height: 32 }} aria-label="Semaine suivante"><Icon name="chevron" size={16} /></Link> : null}
           </div>
           <p className="mono muted" style={{ margin: "6px 0 0", fontSize: 11 }}>
-            {shortDate(info.monday)} → {shortDate(sunday.toISOString().slice(0, 10))} · {info.phase.toLowerCase()} · {info.km} km prévus
+            {shortDate(info.monday)} → {shortDate(sunday.toISOString().slice(0, 10))} · {info.phase.toLowerCase()} · {kmPlanned} km prévus
           </p>
         </div>
         <span className="mono" style={{ flex: "none", fontSize: 12, border: "1.5px solid var(--ink)", borderRadius: 14, padding: "4px 12px" }}>{info.done} / {info.total} faites</span>
       </div>
       <div style={{ display: "flex", alignItems: "center", gap: 10, marginTop: 10 }}>
         <div style={{ flex: 1, height: 8, borderRadius: 4, background: "var(--soft)", overflow: "hidden" }}>
-          <div style={{ width: `${Math.min(100, (kmDone / info.km) * 100)}%`, height: 8, borderRadius: 4, background: "var(--ink)" }} />
+          <div style={{ width: `${Math.min(100, kmPlanned ? (kmDone / kmPlanned) * 100 : 0)}%`, height: 8, borderRadius: 4, background: "var(--ink)" }} />
         </div>
-        <span className="mono muted" style={{ fontSize: 11 }}>{String(kmDone).replace(".", ",")} / {info.km} km</span>
+        <span className="mono muted" style={{ fontSize: 11 }}>{String(kmDone).replace(".", ",")} / {kmPlanned} km</span>
       </div>
 
       {adjustment && adjustment.factor !== 1 ? (

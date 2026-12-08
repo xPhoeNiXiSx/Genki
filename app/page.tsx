@@ -63,6 +63,10 @@ export default async function TodayPage() {
   const sessionWatch = session ? watch.get(session.id) : undefined;
   const garmin = session ? await garminRunsFor(session) : [];
   const planOver = started && !session && !doneToday && !next;
+  // Km prévus cette semaine : la somme des séances de course, ajustement compris.
+  const plannedKm = started && PLAN_WEEKS[week - 1].monday === monday
+    ? Math.round(sessions.filter((s) => s.week === week && s.kind === "course").map(adjusted).reduce((sum, s) => sum + (s.targetMeters ?? 0), 0) / 1000)
+    : volume.plannedKm;
 
   const doneDays = new Set(sessions.filter((s) => s.status === "done" && s.doneAt).map((s) => parisDay(s.doneAt!)));
   const plannedDays = new Map<string, string>();
@@ -143,7 +147,7 @@ export default async function TodayPage() {
 
       <div style={{ display: "flex", justifyContent: "space-between", alignItems: "baseline", marginTop: 28 }}>
         <span className="label muted">Ma semaine</span>
-        <span className="mono" style={{ fontSize: 11 }}>{volume.plannedKm ? `${String(volume.km).replace(".", ",")} / ${volume.plannedKm} km` : `${String(volume.km).replace(".", ",")} km`}</span>
+        <span className="mono" style={{ fontSize: 11 }}>{plannedKm ? `${String(volume.km).replace(".", ",")} / ${plannedKm} km` : `${String(volume.km).replace(".", ",")} km`}</span>
       </div>
       <div style={{ display: "grid", gridTemplateColumns: "repeat(7, minmax(0, 1fr))", gap: 6, marginTop: 10 }}>
         {cells.map((c) => (

@@ -61,7 +61,7 @@ export type PlanWeek = {
   phase: Phase;
   monday: string;
   title: string;
-  /** Kilomètres de course prévus, séance club comprise. */
+  /** Kilomètres de course prévus : la somme des séances de course, club compris. */
   km: number;
   /** Kilomètres prévus hors séance club. */
   baseKm: number;
@@ -119,24 +119,24 @@ const QUALITY: QualityDef[] = [
   { title: "Footing + lignes droites", summary: "35 min facile + 4 accélérations", minutes: 35, climb: null, why: "Semaine de course : les jambes doivent rester légères.", blocks: [{ label: "Footing", detail: "très facile", duration: "30′" }, { label: "Lignes droites", detail: "4 × 80 m, relâché", duration: "5′" }] },
 ];
 
-type WeekDef = { phase: Phase; title: string; km: number; easy: number; long: number; longClimb: number; tip: string; light?: boolean };
+type WeekDef = { phase: Phase; title: string; easy: number; long: number; longClimb: number; tip: string; light?: boolean };
 
 const WEEKS: WeekDef[] = [
-  { phase: "Fondation", title: "Reprise structurée", km: 30, easy: 45, long: 80, longClimb: 100, tip: "Garde l'endurance vraiment facile : tu dois pouvoir parler en courant." },
-  { phase: "Fondation", title: "Endurance + côtes courtes", km: 34, easy: 45, long: 95, longClimb: 120, tip: "Repère une côte de 30 à 60 s près de chez toi : elle servira tout le plan." },
-  { phase: "Fondation", title: "Allégée · fêtes", km: 28, easy: 40, long: 75, longClimb: 80, tip: "Semaine allégée : c'est pendant le repos que le corps progresse.", light: true },
-  { phase: "Développement", title: "Côtes longues", km: 40, easy: 50, long: 120, longClimb: 160, tip: "Pas de grande côte ? Les escaliers et les ponts sur la Loire font très bien l'affaire." },
-  { phase: "Développement", title: "Seuil", km: 44, easy: 55, long: 135, longClimb: 180, tip: "Sur la sortie longue, bois toutes les 20 min, même sans soif." },
-  { phase: "Développement", title: "Seuil en côte + descentes", km: 48, easy: 55, long: 150, longClimb: 200, tip: "En descente : petits pas rapides, buste légèrement en avant." },
-  { phase: "Développement", title: "Semaine allégée", km: 36, easy: 45, long: 105, longClimb: 120, tip: "Semaine allégée : dors plus, cours moins.", light: true },
-  { phase: "Développement", title: "Sortie longue sur chemins", km: 52, easy: 60, long: 165, longClimb: 240, tip: "Teste ce que tu mangeras en course : gel, pâte de fruit, compote." },
-  { phase: "Spécifique", title: "Allure course + côtes", km: 55, easy: 60, long: 180, longClimb: 260, tip: "Cours avec ton sac et ton matériel de course, pour t'y habituer." },
-  { phase: "Spécifique", title: "Enchaînement samedi-dimanche", km: 58, easy: 90, long: 195, longClimb: 300, tip: "Enchaînement : footing la veille de la sortie longue, pour courir fatigué." },
-  { phase: "Spécifique", title: "Semaine allégée", km: 42, easy: 45, long: 120, longClimb: 150, tip: "Semaine allégée avant le pic : ne rattrape rien.", light: true },
-  { phase: "Spécifique", title: "Pic · 30 km sur chemins", km: 60, easy: 60, long: 210, longClimb: 350, tip: "La plus longue sortie du plan : en endurance, en marchant les côtes raides." },
-  { phase: "Affûtage", title: "On garde le rythme", km: 48, easy: 55, long: 150, longClimb: 200, tip: "Le volume baisse, l'intensité reste : c'est normal de se sentir en forme." },
-  { phase: "Affûtage", title: "Semi d'Orvault en endurance", km: 38, easy: 40, long: 0, longClimb: 0, tip: "Le semi n'est pas l'objectif : cours-le en endurance active, sans finir à fond." },
-  { phase: "Affûtage", title: "Semaine de course", km: 15, easy: 25, long: 0, longClimb: 0, tip: "Dors, mange normalement, prépare ton sac dès jeudi.", light: true },
+  { phase: "Fondation", title: "Reprise structurée", easy: 45, long: 80, longClimb: 100, tip: "Garde l'endurance vraiment facile : tu dois pouvoir parler en courant." },
+  { phase: "Fondation", title: "Endurance + côtes courtes", easy: 45, long: 95, longClimb: 120, tip: "Repère une côte de 30 à 60 s près de chez toi : elle servira tout le plan." },
+  { phase: "Fondation", title: "Allégée · fêtes", easy: 40, long: 75, longClimb: 80, tip: "Semaine allégée : c'est pendant le repos que le corps progresse.", light: true },
+  { phase: "Développement", title: "Côtes longues", easy: 50, long: 120, longClimb: 160, tip: "Pas de grande côte ? Les escaliers et les ponts sur la Loire font très bien l'affaire." },
+  { phase: "Développement", title: "Seuil", easy: 55, long: 135, longClimb: 180, tip: "Sur la sortie longue, bois toutes les 20 min, même sans soif." },
+  { phase: "Développement", title: "Seuil en côte + descentes", easy: 55, long: 150, longClimb: 200, tip: "En descente : petits pas rapides, buste légèrement en avant." },
+  { phase: "Développement", title: "Semaine allégée", easy: 45, long: 105, longClimb: 120, tip: "Semaine allégée : dors plus, cours moins.", light: true },
+  { phase: "Développement", title: "Sortie longue sur chemins", easy: 60, long: 165, longClimb: 240, tip: "Teste ce que tu mangeras en course : gel, pâte de fruit, compote." },
+  { phase: "Spécifique", title: "Allure course + côtes", easy: 60, long: 180, longClimb: 260, tip: "Cours avec ton sac et ton matériel de course, pour t'y habituer." },
+  { phase: "Spécifique", title: "Enchaînement samedi-dimanche", easy: 90, long: 195, longClimb: 300, tip: "Enchaînement : footing la veille de la sortie longue, pour courir fatigué." },
+  { phase: "Spécifique", title: "Semaine allégée", easy: 45, long: 120, longClimb: 150, tip: "Semaine allégée avant le pic : ne rattrape rien.", light: true },
+  { phase: "Spécifique", title: "Pic · 30 km sur chemins", easy: 60, long: 210, longClimb: 350, tip: "La plus longue sortie du plan : en endurance, en marchant les côtes raides." },
+  { phase: "Affûtage", title: "On garde le rythme", easy: 55, long: 150, longClimb: 200, tip: "Le volume baisse, l'intensité reste : c'est normal de se sentir en forme." },
+  { phase: "Affûtage", title: "Semi d'Orvault en endurance", easy: 40, long: 0, longClimb: 0, tip: "Le semi n'est pas l'objectif : cours-le en endurance active, sans finir à fond." },
+  { phase: "Affûtage", title: "Semaine de course", easy: 25, long: 0, longClimb: 0, tip: "Dors, mange normalement, prépare ton sac dès jeudi.", light: true },
 ];
 
 const RENFO_A: PlanBlock[] = [
@@ -211,8 +211,9 @@ export const PLAN_WEEKS: PlanWeek[] = WEEKS.map((w, i) => {
     phase: w.phase,
     monday,
     title: w.title,
-    km: w.km + (club ? CLUB_KM : 0),
-    baseKm: w.km,
+    // Rempli plus bas, une fois les séances connues.
+    km: 0,
+    baseKm: 0,
     club,
     tip: w.tip,
     light: Boolean(w.light),
@@ -359,6 +360,17 @@ export function plannedSessions(): PlannedSession[] {
     list.forEach((s, position) => out.push({ ...s, week, position }));
   });
   return out;
+}
+
+// Les km prévus d'une semaine sont ceux de ses séances de course.
+{
+  const sessions = plannedSessions();
+  for (const w of PLAN_WEEKS) {
+    const runs = sessions.filter((s) => s.week === w.week && s.kind === "course");
+    const meters = (list: PlannedSession[]) => list.reduce((sum, s) => sum + (s.targetMeters ?? 0), 0);
+    w.km = Math.round(meters(runs) / 1000);
+    w.baseKm = Math.round(meters(runs.filter((s) => s.title !== CLUB_TITLE)) / 1000);
+  }
 }
 
 function formatMinutes(total: number): string {

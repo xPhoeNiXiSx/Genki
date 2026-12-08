@@ -453,7 +453,12 @@ async function trainingPlan() {
   assert.equal(PLAN_WEEKS[14].monday, "2027-03-15");
   // Club le jeudi, sauf vacances scolaires zone B (Noël, hiver) et semaine de course.
   assert.deepEqual(PLAN_WEEKS.filter((w) => !w.club).map((w) => w.week), [3, 4, 12, 13, 15]);
-  assert.equal(PLAN_WEEKS[0].km, PLAN_WEEKS[0].baseKm + 11);
+  // Les km prévus d'une semaine sont la somme de ses séances de course.
+  for (const w of PLAN_WEEKS) {
+    const runs = planned.filter((s) => s.week === w.week && s.kind === "course");
+    assert.equal(w.km, Math.round(runs.reduce((sum, s) => sum + (s.targetMeters ?? 0), 0) / 1000), `semaine ${w.week}`);
+  }
+  assert.equal(PLAN_WEEKS[0].km - PLAN_WEEKS[0].baseKm, 7); // test VMA au club
   assert.equal(planned.length, 14 * 5 + 4 + 10);
   const clubWeek1 = planned.filter((s) => s.week === 1);
   assert.equal(clubWeek1.at(-1)!.title, CLUB_TITLE);
