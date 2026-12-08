@@ -10,7 +10,7 @@ import { listWellness } from "@/lib/wellness";
 
 import { databaseBlocker } from "./db-screens";
 import { ReportSheet } from "./plan/[id]/report-sheet";
-import { hoursMinutes, km, shortDate } from "./plan/format";
+import { hoursMinutes, km, planLine, shortDate } from "./plan/format";
 import { Icon } from "./ui/icons";
 import { Lanes } from "./ui/lanes";
 import { TabBar } from "./ui/tab-bar";
@@ -49,23 +49,20 @@ export default async function TodayPage() {
     listWellness(addDays(today, -14), today),
   ]);
 
-  // La séance du jour : celle envoyée à la montre pour aujourd'hui, sinon
-  // celle prévue aujourd'hui, sinon la prochaine à faire.
+  // « Aujourd'hui » ne montre que la séance prévue aujourd'hui (ou envoyée à
+  // la montre pour aujourd'hui). Sans séance ce jour-là, c'est repos, et la
+  // suivante apparaît dans « Ensuite ». Avant le plan, la première séance.
   const todo = inWeekOrder(sessions.filter((s) => s.status === "todo"));
   const dayOf = (s: PlanSession) => watch.get(s.id) ?? plannedDate(s);
-  const main =
-    todo.find((s) => watch.get(s.id) === today) ??
-    todo.find((s) => dayOf(s) === today) ??
-    todo.find((s) => s.week === week && dayOf(s) > today) ??
-    todo.find((s) => s.week === week) ??
-    todo.find((s) => s.week > week) ??
-    null;
+  const ofToday = inWeekOrder(sessions.filter((s) => dayOf(s) === today));
+  const todaySession = ofToday.find((s) => s.status === "todo") ?? ofToday[0] ?? null;
+  const main = started ? (todaySession?.status === "todo" ? todaySession : null) : (todo[0] ?? null);
+  const doneToday = started && todaySession && todaySession.status !== "todo" ? todaySession : null;
   const session = main ? adjusted(main) : null;
-  const next = main ? todo.slice(todo.indexOf(main) + 1).find((s) => dayOf(s) >= today) ?? null : null;
-  const weekDone = !todo.some((s) => s.week === week);
+  const next = todo.find((s) => s !== main && dayOf(s) > today) ?? null;
   const sessionWatch = session ? watch.get(session.id) : undefined;
   const garmin = session ? await garminRunsFor(session) : [];
-  const sessionDay = session ? dayOf(session) : null;
+  const planOver = started && !session && !doneToday && !next;
 
   const doneDays = new Set(sessions.filter((s) => s.status === "done" && s.doneAt).map((s) => parisDay(s.doneAt!)));
   const plannedDays = new Map<string, string>();
@@ -102,7 +99,7 @@ export default async function TodayPage() {
         <article className="bib" style={{ marginTop: 18, borderRadius: 26, overflow: "hidden", border: "1.5px solid var(--ink)", transform: "rotate(-1deg)", boxShadow: "0 10px 24px rgba(26,26,29,.12)" }}>
           <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 8, padding: "10px 20px", background: "var(--volt)" }}>
             <span className="label" style={{ fontSize: 10 }}>
-              {!started ? "Première séance" : weekDone ? "Semaine bouclée · ensuite" : sessionDay === today ? "Séance du jour" : sessionDay && sessionDay > today ? `Prochaine · ${weekday(sessionDay)}` : "À faire"} · {session.kind === "course" ? "course" : "renfo"}
+              {started ? "Séance du jour" : `Première séance · ${weekday(dayOf(session))} ${shortDate(dayOf(session))}`} · {session.kind === "course" ? "course" : "renfo"}
             </span>
             {sessionWatch ? <span className="mono" style={{ fontSize: 11, whiteSpace: "nowrap" }}>{sessionWatch === today ? "sur la montre ✓" : `montre · ${weekday(sessionWatch)}`}</span> : null}
           </div>
@@ -118,11 +115,31 @@ export default async function TodayPage() {
             </div>
           </div>
         </article>
-      ) : (
+      ) : doneToday ? (
+        <Link href={`/plan/${doneToday.id}`} className="galet" style={{ marginTop: 18, borderRadius: 26, display: "flex", alignItems: "center", gap: 14 }}>
+          <span style={{ width: 40, height: 40, flex: "none", borderRadius: "50%", background: doneToday.status === "done" ? "var(--ink)" : "transparent", border: doneToday.status === "done" ? 0 : "1.5px solid var(--grey)", color: doneToday.status === "done" ? "var(--volt)" : "var(--grey)", display: "grid", placeItems: "center" }}>
+            <Icon name={doneToday.status === "done" ? "check" : "close"} size={20} strokeWidth={3} />
+          </span>
+          <span style={{ flex: 1, minWidth: 0, display: "grid", gap: 3 }}>
+            <span className="label muted" style={{ fontSize: 10 }}>{doneToday.status === "done" ? "Séance du jour faite" : "Séance du jour pas faite"}</span>
+            <strong style={{ fontSize: 17 }}>{doneToday.title}</strong>
+            {doneToday.status === "done" ? <span className="mono" style={{ fontSize: 12 }}>{planLine(doneToday)}</span> : null}
+          </span>
+          <Icon name="chevron" size={18} />
+        </Link>
+      ) : planOver ? (
         <div className="galet ink" style={{ marginTop: 18, borderRadius: 26, fontSize: 15 }}>
           <strong style={{ color: "var(--volt)" }}>Plan terminé.</strong> Toutes les séances sont passées : place à la course !
         </div>
+      ) : (
+        <div className="galet" style={{ marginTop: 18, borderRadius: 26, display: "grid", gap: 4 }}>
+          <span className="label muted" style={{ fontSize: 10 }}>Repos</span>
+          <strong className="display" style={{ fontSize: 24 }}>Pas de séance aujourd’hui</strong>
+          <span className="muted" style={{ fontSize: 13 }}>Le repos fait partie du plan : c&apos;est là que le corps assimile.</span>
+        </div>
       )}
+
+
 
       <div style={{ display: "flex", justifyContent: "space-between", alignItems: "baseline", marginTop: 28 }}>
         <span className="label muted">Ma semaine</span>
