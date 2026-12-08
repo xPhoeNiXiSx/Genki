@@ -41,7 +41,7 @@ import { fromIntervalsWellness, listWellness, saveWellness } from "../lib/wellne
 import { bodySignals } from "../lib/plan";
 import { bestSpeeds, estimateVma, runsToAnalyse, saveBestSpeeds, vmaFromRuns } from "../lib/vma";
 import { glossaryFor } from "../lib/plan-glossary";
-import { CLUB_TITLE, PLAN_WEEKS, RACE, plannedDate, plannedSessions, renfoCircuits } from "../lib/plan-data";
+import { CLUB_TITLE, PLAN_WEEKS, RACE, THURSDAY_RUN_TITLE, plannedDate, plannedSessions, renfoCircuits } from "../lib/plan-data";
 import { ensureSchema, isSchemaReady, query, runMigrations, setQueryRunner } from "../lib/db";
 import {
   MAX_FAILURES,
@@ -459,7 +459,16 @@ async function trainingPlan() {
     assert.equal(w.km, Math.round(runs.reduce((sum, s) => sum + (s.targetMeters ?? 0), 0) / 1000), `semaine ${w.week}`);
   }
   assert.equal(PLAN_WEEKS[0].km - PLAN_WEEKS[0].baseKm, 7); // test VMA au club
-  assert.equal(planned.length, 14 * 5 + 4 + 10);
+  assert.equal(planned.length, 14 * 5 + 4 + 10 + 2);
+  // Semaines sans club ni allégement (vacances) : un footing le jeudi garde 4 sorties.
+  assert.deepEqual(planned.filter((s) => s.title === THURSDAY_RUN_TITLE).map((s) => [s.week, plannedDate(s)]), [[4, "2026-12-31"], [12, "2027-02-25"]]);
+  // Volume : jamais plus de 20 % au-dessus de la dernière semaine pleine (hors semaine 1, semi et course).
+  let lastFull = PLAN_WEEKS[0].km;
+  for (const w of PLAN_WEEKS.slice(1, -2)) {
+    if (w.light || w.phase === "Affûtage") continue;
+    assert.ok(w.km <= lastFull * 1.2 + 1, `semaine ${w.week} : ${w.km} km après ${lastFull}`);
+    lastFull = w.km;
+  }
   const clubWeek1 = planned.filter((s) => s.week === 1);
   assert.equal(clubWeek1.at(-1)!.title, CLUB_TITLE);
   assert.deepEqual(inWeekOrder(clubWeek1).map((s) => s.title)[2], CLUB_TITLE);
@@ -547,7 +556,10 @@ async function trainingPlan() {
   for (const renfo of planned.filter((x) => x.kind === "renfo")) {
     const circuits = renfoCircuits(renfo.blocks);
     assert.ok(circuits, `renfo illisible en circuit : ${renfo.title}`);
-    assert.deepEqual(circuits.map((c) => [c.title, c.rounds]), [["Le bloc", 3], ["Tibias · anti-périostite", 2]]);
+    // 3 tours, 2 à l'affûtage, 1 la semaine de course ; la routine tibias toujours en 2.
+    const phase: string = PLAN_WEEKS[renfo.week - 1].phase;
+    const expectedRounds: number = phase !== "Affûtage" ? 3 : renfo.week === PLAN_WEEKS.length ? 1 : 2;
+    assert.deepEqual(circuits.map((c) => [c.title, c.rounds]), [["Le bloc", expectedRounds], ["Tibias · anti-périostite", 2]]);
     assert.equal(circuits[0].items.length + circuits[1].items.length, renfo.blocks.length);
     assert.ok(circuits[1].items.every((item) => links.has(item.label)), "chaque exercice tibias a sa fiche");
   }

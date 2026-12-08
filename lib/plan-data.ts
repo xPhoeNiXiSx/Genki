@@ -125,13 +125,13 @@ const WEEKS: WeekDef[] = [
   { phase: "Fondation", title: "Reprise structurée", easy: 45, long: 80, longClimb: 100, tip: "Garde l'endurance vraiment facile : tu dois pouvoir parler en courant." },
   { phase: "Fondation", title: "Endurance + côtes courtes", easy: 45, long: 95, longClimb: 120, tip: "Repère une côte de 30 à 60 s près de chez toi : elle servira tout le plan." },
   { phase: "Fondation", title: "Allégée · fêtes", easy: 40, long: 75, longClimb: 80, tip: "Semaine allégée : c'est pendant le repos que le corps progresse.", light: true },
-  { phase: "Développement", title: "Côtes longues", easy: 50, long: 120, longClimb: 160, tip: "Pas de grande côte ? Les escaliers et les ponts sur la Loire font très bien l'affaire." },
-  { phase: "Développement", title: "Seuil", easy: 55, long: 135, longClimb: 180, tip: "Sur la sortie longue, bois toutes les 20 min, même sans soif." },
-  { phase: "Développement", title: "Seuil en côte + descentes", easy: 55, long: 150, longClimb: 200, tip: "En descente : petits pas rapides, buste légèrement en avant." },
-  { phase: "Développement", title: "Semaine allégée", easy: 45, long: 105, longClimb: 120, tip: "Semaine allégée : dors plus, cours moins.", light: true },
-  { phase: "Développement", title: "Sortie longue sur chemins", easy: 60, long: 165, longClimb: 240, tip: "Teste ce que tu mangeras en course : gel, pâte de fruit, compote." },
-  { phase: "Spécifique", title: "Allure course + côtes", easy: 60, long: 180, longClimb: 260, tip: "Cours avec ton sac et ton matériel de course, pour t'y habituer." },
-  { phase: "Spécifique", title: "Enchaînement samedi-dimanche", easy: 90, long: 195, longClimb: 300, tip: "Enchaînement : footing la veille de la sortie longue, pour courir fatigué." },
+  { phase: "Développement", title: "Côtes longues", easy: 50, long: 110, longClimb: 160, tip: "Pas de grande côte ? Les escaliers et les ponts sur la Loire font très bien l'affaire." },
+  { phase: "Développement", title: "Seuil", easy: 55, long: 125, longClimb: 180, tip: "Sur la sortie longue, bois toutes les 20 min, même sans soif." },
+  { phase: "Développement", title: "Seuil en côte + descentes", easy: 55, long: 140, longClimb: 200, tip: "En descente : petits pas rapides, buste légèrement en avant." },
+  { phase: "Développement", title: "Semaine allégée", easy: 45, long: 100, longClimb: 120, tip: "Semaine allégée : dors plus, cours moins.", light: true },
+  { phase: "Développement", title: "Sortie longue sur chemins", easy: 60, long: 155, longClimb: 240, tip: "Teste ce que tu mangeras en course : gel, pâte de fruit, compote." },
+  { phase: "Spécifique", title: "Allure course + côtes", easy: 60, long: 170, longClimb: 260, tip: "Cours avec ton sac et ton matériel de course, pour t'y habituer." },
+  { phase: "Spécifique", title: "Enchaînement samedi-dimanche", easy: 90, long: 185, longClimb: 300, tip: "Enchaînement : footing la veille de la sortie longue, pour courir fatigué." },
   { phase: "Spécifique", title: "Semaine allégée", easy: 45, long: 120, longClimb: 150, tip: "Semaine allégée avant le pic : ne rattrape rien.", light: true },
   { phase: "Spécifique", title: "Pic · 30 km sur chemins", easy: 60, long: 210, longClimb: 350, tip: "La plus longue sortie du plan : en endurance, en marchant les côtes raides." },
   { phase: "Affûtage", title: "On garde le rythme", easy: 55, long: 150, longClimb: 200, tip: "Le volume baisse, l'intensité reste : c'est normal de se sentir en forme." },
@@ -169,6 +169,11 @@ const TIBIAS: PlanBlock[] = [
   { label: "Abduction de hanche couché", detail: "2 × 15 par jambe", duration: "2′", group: "tibias" },
 ];
 
+/** Le bloc principal d'un renfo en N tours (la routine tibias ne bouge pas). */
+function inRounds(blocks: PlanBlock[], rounds: number): PlanBlock[] {
+  return blocks.map((b) => (b.group === "tibias" ? b : { ...b, detail: b.detail.replace(/^\d+\s*×/, `${rounds} ×`) }));
+}
+
 /** Au fil des phases, le renfo B gagne des petits sauts (pliométrie). */
 function renfoB(phase: Phase): PlanBlock[] {
   if (phase === "Spécifique") {
@@ -189,6 +194,8 @@ function addDays(iso: string, days: number): string {
  * plan : le club travaille la vitesse, le plan garde côtes et seuil.
  */
 export const CLUB_TITLE = "Séance club (coachée)";
+/** Footing du jeudi les semaines sans club (vacances scolaires). */
+export const THURSDAY_RUN_TITLE = "Footing du jeudi";
 /** Semaine du test VMA au club (jeudi 10 décembre). */
 export const VMA_TEST_WEEK = 1;
 const CLUB_KM = 11;
@@ -227,8 +234,10 @@ export function plannedSessions(): PlannedSession[] {
     const week = i + 1;
     const q = QUALITY[i];
     const last = week === WEEKS.length;
-    // Renfo : bloc principal + 8 min de routine tibias.
-    const renfoMinutes = w.phase === "Fondation" ? 38 : w.phase === "Affûtage" ? 33 : 43;
+    // Renfo : bloc principal + 8 min de routine tibias. À l'affûtage, 2 tours
+    // seulement ; la semaine de course, un tour d'activation.
+    const renfoRounds = w.phase !== "Affûtage" ? 3 : last ? 1 : 2;
+    const renfoMinutes = w.phase === "Fondation" ? 38 : w.phase !== "Affûtage" ? 43 : last ? 20 : 30;
     const list: Omit<PlannedSession, "week" | "position">[] = [];
 
     list.push({
@@ -245,9 +254,11 @@ export function plannedSessions(): PlannedSession[] {
     list.push({
       kind: "renfo",
       title: "Renfo A · force & gainage",
-      summary: `${renfoMinutes} min · 6 exercices + tibias`,
-      why: "Des jambes et un tronc solides tiennent la foulée jusqu'au bout des 45 km.",
-      blocks: [...RENFO_A, ...TIBIAS],
+      summary: last ? `${renfoMinutes} min · activation légère + tibias` : `${renfoMinutes} min · 6 exercices + tibias`,
+      why: last
+        ? "Semaine de course : un seul tour, pour garder les jambes réveillées sans les fatiguer."
+        : "Des jambes et un tronc solides tiennent la foulée jusqu'au bout des 45 km.",
+      blocks: inRounds([...RENFO_A, ...TIBIAS], renfoRounds),
       targetSeconds: minutes(renfoMinutes),
       targetMeters: null,
       targetClimb: null,
@@ -270,7 +281,7 @@ export function plannedSessions(): PlannedSession[] {
         title: "Renfo B · excentrique & proprio",
         summary: `${renfoMinutes} min · descentes, chevilles, tibias`,
         why: "Peu de dénivelé autour de toi : c'est ici que les cuisses apprennent à encaisser les descentes.",
-        blocks: renfoB(w.phase),
+        blocks: inRounds(renfoB(w.phase), renfoRounds),
         targetSeconds: minutes(renfoMinutes),
         targetMeters: null,
         targetClimb: null,
@@ -344,7 +355,12 @@ export function plannedSessions(): PlannedSession[] {
       list.push({
         kind: "course",
         title: CLUB_TITLE,
-        summary: week === WEEKS.length - 1 ? "jeudi soir · 3 jours avant le semi : reste en dedans" : "jeudi soir · fractionné avec le coach",
+        summary:
+          week === WEEKS.length - 1
+            ? "jeudi soir · 3 jours avant le semi : reste en dedans"
+            : w.light
+              ? "jeudi soir · semaine allégée : fais la séance sans forcer"
+              : "jeudi soir · fractionné avec le coach",
         why: "Le fractionné encadré du club travaille la VMA ; le plan garde les côtes et le seuil pour le trail. Avec ta périostite, si les tibias tirent, dis-le au coach et lève le pied.",
         blocks: [
           { label: "Échauffement du club", detail: "celui du coach", duration: "20′" },
@@ -353,6 +369,22 @@ export function plannedSessions(): PlannedSession[] {
         ],
         targetSeconds: minutes(75),
         targetMeters: CLUB_KM * 1000,
+        targetClimb: null,
+      });
+    }
+
+    // Pas de club (vacances scolaires) une semaine qui n'est ni allégée ni
+    // d'affûtage : un footing le jeudi garde les 4 sorties et le volume.
+    if (!PLAN_WEEKS[i].club && !w.light && w.phase !== "Affûtage") {
+      const easy = Math.min(w.easy, 50);
+      list.push({
+        kind: "course",
+        title: THURSDAY_RUN_TITLE,
+        summary: `${easy} min · 6:45–7:15 /km · pas de club (vacances)`,
+        why: "Pas de club cette semaine (vacances scolaires) : un footing facile garde le rythme de 4 sorties.",
+        blocks: [{ label: "Endurance fondamentale", detail: "6:45–7:15 /km, en aisance respiratoire", duration: `${easy}′` }],
+        targetSeconds: minutes(easy),
+        targetMeters: metersAt(minutes(easy), EASY_PACE),
         targetClimb: null,
       });
     }
@@ -445,7 +477,7 @@ export function dayOffset(s: { week: number; position: number; title: string; ki
   if (s.title.startsWith("Renfo A")) return 0;
   // La veille du test VMA, pas de renfo excentrique : il passe au vendredi.
   if (s.title.startsWith("Renfo B")) return s.week === VMA_TEST_WEEK ? 4 : 2;
-  if (s.title === CLUB_TITLE) return 3;
+  if (s.title === CLUB_TITLE || s.title === THURSDAY_RUN_TITLE) return 3;
   if (s.title.startsWith("EcoTrail")) return 5;
   if (s.title === "Semi d'Orvault" || s.title === "Sortie longue") return 6;
   if (s.position === 0) return s.week === WEEKS.length ? 3 : 5;
