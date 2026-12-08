@@ -1,7 +1,7 @@
 import Link from "next/link";
 
 import { parisToday } from "@/lib/dates";
-import { currentWeek, daysToRace, ensureAdjustment, inWeekOrder, listAdjustments, listPlanSessions, withAdjustment, type PlanSession } from "@/lib/plan";
+import { currentWeek, daysToRace, ensureAdjustment, garminRunsFor, inWeekOrder, listAdjustments, listPlanSessions, withAdjustment, type PlanSession } from "@/lib/plan";
 import { CLUB_TITLE, PLAN_START, PLAN_WEEKS, RACE, plannedDate } from "@/lib/plan-data";
 import { listWatchDays } from "@/lib/plan-watch";
 import { activeDays, addDays, formOf, mondayOf, weeklyVolume } from "@/lib/stats";
@@ -64,6 +64,7 @@ export default async function TodayPage() {
   const next = main ? todo.slice(todo.indexOf(main) + 1).find((s) => dayOf(s) >= today) ?? null : null;
   const weekDone = !todo.some((s) => s.week === week);
   const sessionWatch = session ? watch.get(session.id) : undefined;
+  const garmin = session ? await garminRunsFor(session) : [];
   const sessionDay = session ? dayOf(session) : null;
 
   const doneDays = new Set(sessions.filter((s) => s.status === "done" && s.doneAt).map((s) => parisDay(s.doneAt!)));
@@ -113,7 +114,7 @@ export default async function TodayPage() {
             {detail(session.summary) ? <span className="muted" style={{ fontSize: 13 }}>{detail(session.summary)}</span> : null}
             <div style={{ display: "grid", gridTemplateColumns: "minmax(0, 1fr) minmax(0, 1.3fr)", gap: 8, marginTop: 12 }}>
               <Link href={`/plan/${session.id}`} className="btn" style={{ height: 56, borderRadius: 28, background: "transparent", color: "var(--ink)", border: "1.5px solid var(--ink)" }}>Détail</Link>
-              <ReportSheet session={session} label="Je l'ai faite" />
+              <ReportSheet session={session} label="Je l'ai faite" garmin={garmin} />
             </div>
           </div>
         </article>

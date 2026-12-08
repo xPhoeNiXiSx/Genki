@@ -119,14 +119,14 @@ export function fromIntervals(a: IntervalsActivity): Activity | null {
   };
 }
 
-export type SyncResult = { imported: number; checked: number };
+export type SyncResult = { imported: number };
 
 /**
  * Importe les sorties depuis la dernière synchro (ou depuis `since` si rien
- * d'aussi ancien n'a encore été importé), les reporte sur le plan, puis
+ * d'aussi ancien n'a encore été importé), puis
  * rafraîchit les données santé des 60 derniers jours.
  */
-export async function syncIntervals(since: string, matchToPlan: (activities: Activity[]) => Promise<number>): Promise<SyncResult> {
+export async function syncIntervals(since: string): Promise<SyncResult> {
   const rows = await query<{ athlete_id: string | null; access_token: string; last_sync_at: string | Date | null; oldest: string | null }>(
     `select athlete_id, access_token, last_sync_at,
             (select to_char(min(start_date at time zone 'Europe/Paris'), 'YYYY-MM-DD') from activities) as oldest
@@ -149,7 +149,6 @@ export async function syncIntervals(since: string, matchToPlan: (activities: Act
   const list = ((await response.json()) as IntervalsActivity[]).map(fromIntervals).filter((a): a is Activity => a !== null);
 
   const fresh = await saveActivities(list);
-  const checked = await matchToPlan(fresh);
 
   // Vitesse seconde par seconde des courses récentes, pour estimer la VMA.
   // Quelques-unes par synchro : les suivantes viendront aux prochaines.
@@ -180,7 +179,7 @@ export async function syncIntervals(since: string, matchToPlan: (activities: Act
   }
 
   await query(`update integrations set last_sync_at = now() where provider = 'intervals'`);
-  return { imported: fresh.length, checked };
+  return { imported: fresh.length };
 }
 
 function addDays(iso: string, n: number): string {

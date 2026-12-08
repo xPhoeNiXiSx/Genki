@@ -10,9 +10,9 @@ import { SettingsPanel } from "./settings-panel";
 
 /** Message après une action sur intervals.icu. */
 const SYNC_NOTICES: Record<string, string> = {
-  ok: "✓ intervals.icu est relié : tes sorties depuis le début du plan sont importées.",
+  ok: "✓ intervals.icu est relié : tes sorties sont importées.",
   relie: "✓ intervals.icu est relié. Le premier import n'a pas abouti : relance une synchro.",
-  synchro: "✓ Synchro faite : les nouvelles sorties cochent le plan.",
+  synchro: "✓ Synchro faite : tes nouvelles sorties sont importées. Valide tes séances de course : la sortie Garmin te sera proposée.",
   deconnecte: "✓ intervals.icu est déconnecté. Les sorties déjà importées restent.",
   erreur: "intervals.icu n'a pas répondu. Réessaie dans un moment.",
 };

@@ -23,7 +23,8 @@ import {
   getPlanSession,
   listAdjustments,
   listPlanSessions,
-  matchActivities,
+  garminRunsFor,
+  type PlanReport,
   parsePlanReport,
   planWeekOf,
   setPlanStatus,
@@ -489,7 +490,7 @@ async function trainingPlan() {
   const first = sessions[0];
   const parsed = parsePlanReport(form([["duration", "1:24"], ["km", "11,8"], ["climb", "110"], ["feeling", "4"], ["note", " Mollet dur "]]));
   assert.ok("report" in parsed);
-  assert.deepEqual(parsed.report, { actualSeconds: 5040, actualMeters: 11800, actualClimb: 110, feeling: 4, note: "Mollet dur" });
+  assert.deepEqual(parsed.report, { actualSeconds: 5040, actualMeters: 11800, actualClimb: 110, feeling: 4, note: "Mollet dur", activityId: null });
   const short = parsePlanReport(form([["duration", "45"]]));
   assert.ok("report" in short && short.report.actualSeconds === 2700);
   assert.ok("error" in parsePlanReport(form([["duration", "une heure"]])));
@@ -578,16 +579,26 @@ async function trainingPlan() {
 
   assert.equal(planWeekOf("2026-12-06"), null);
   assert.equal(planWeekOf("2026-12-13"), 1);
-  assert.equal(await matchActivities(fresh), 2);
-  const week1 = (await listPlanSessions()).filter((x) => x.week === 1);
+  // Rien ne se coche tout seul : on valide à la main, et une séance de course
+  // propose les courses Garmin des jours autour.
+  let week1 = (await listPlanSessions()).filter((x) => x.week === 1);
+  assert.ok(week1.every((x) => x.status === "todo"));
   const long = week1.find((x) => x.title === "Sortie longue")!;
-  assert.equal(long.status, "done");
-  assert.equal(long.actualMeters, 11235);
-  assert.equal(long.activityId, "intervals:i42");
-  assert.equal(week1.filter((x) => x.kind === "renfo" && x.status === "done").length, 1);
-  assert.equal(week1.find((x) => x.title === "Footing en endurance")!.status, "todo");
-  assert.equal(await matchActivities([run]), 0);
-  ok("une sortie importée coche, dans sa semaine, la séance du même type à la durée la plus proche");
+  const proposed = await garminRunsFor(long);
+  assert.deepEqual(proposed.map((r) => [r.id, r.day, r.meters, r.climb]), [["intervals:i42", "2026-12-13", 11235, 96]]);
+  assert.deepEqual(await garminRunsFor(week1.find((x) => x.kind === "renfo")!), []);
+  const report = parsePlanReport(form([["duration", "83"], ["km", "11,2"], ["climb", "96"], ["feeling", "4"], ["activityId", "intervals:i42"]]));
+  assert.ok("report" in report && report.report.activityId === "intervals:i42");
+  const refused = parsePlanReport(form([["activityId", "n'importe quoi"]]));
+  assert.ok("report" in refused && refused.report.activityId === null);
+  await completePlanSession(long.id, { ...(report as { report: PlanReport }).report, actualMeters: 11235 });
+  week1 = (await listPlanSessions()).filter((x) => x.week === 1);
+  const longDone = week1.find((x) => x.title === "Sortie longue")!;
+  assert.equal(longDone.status, "done");
+  assert.equal(longDone.activityId, "intervals:i42");
+  assert.equal((await garminRunsFor(longDone)).length, 1);
+  assert.deepEqual(await garminRunsFor(week1.find((x) => x.title === "Footing en endurance")!), []);
+  ok("une séance de course se valide à la main avec la course Garmin du jour, qui ne sert qu'une fois ; le renfo se valide seul");
 
   // Adaptation.
   const mk = (kind: "course" | "renfo", status: "todo" | "done" | "skipped", feeling: number | null = null) =>
@@ -627,6 +638,8 @@ async function trainingPlan() {
   ok("le renfo monte d'un niveau après une séance facile, redescend après une séance dure");
 
   // Un renfo pas encore fait suit le contenu actuel du plan ; un renfo fait garde le sien.
+  const firstRenfo = (await listPlanSessions()).find((x) => x.kind === "renfo")!;
+  await completePlanSession(firstRenfo.id, { actualSeconds: 2280, actualMeters: null, actualClimb: null, feeling: 3, note: null });
   const renfos = (await listPlanSessions()).filter((x) => x.kind === "renfo");
   const todoRenfo = renfos.find((x) => x.status === "todo")!;
   const doneRenfo = renfos.find((x) => x.status === "done")!;
@@ -842,7 +855,7 @@ async function statsAndWellness() {
     return new Response(JSON.stringify(body), { status: 200 });
   }) as typeof fetch;
   try {
-    await syncIntervals("2026-10-10", async () => 0);
+    await syncIntervals("2026-10-10");
     assert.match(urls[0], /\/activities\?oldest=2026-10-10&/);
     assert.ok(urls.some((u) => /\/wellness\?oldest=/.test(u)));
     assert.ok(urls.some((u) => /\/activity\/i42\/streams\.json\?types=time,velocity_smooth/.test(u)));

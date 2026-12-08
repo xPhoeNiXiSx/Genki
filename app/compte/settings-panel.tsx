@@ -93,7 +93,7 @@ export function SettingsPanel({ initial, migrated, intervals }: { initial: Setti
             <span className="muted" style={{ fontSize: 12 }}>
               {intervals.connected
                 ? `${intervals.athleteName ?? "compte relié"} · ${intervals.lastSync ? `synchro ${intervals.lastSync}` : "pas encore synchronisé"}`
-                : "importe tes sorties et coche le plan"}
+                : "importe tes sorties Garmin"}
             </span>
           </span>
           {intervals.connected ? (

@@ -123,10 +123,6 @@ export default async function PlanPage({ searchParams }: { searchParams: Promise
   );
 }
 
-/**
- * intervals.icu relié : les sorties récentes cochent le plan à l'ouverture, au plus
- * toutes les 30 minutes, sans jamais bloquer la page plus de 6 secondes.
- */
 /** « lun. 30/11 ». */
 function dayShort(iso: string): string {
   const [, m, d] = iso.split("-");

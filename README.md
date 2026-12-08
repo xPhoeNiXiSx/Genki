@@ -41,7 +41,9 @@ Variables d'environnement à poser (Settings → Environment Variables) :
 Import des sorties : facultatif, via [intervals.icu](https://intervals.icu)
 (gratuit, relié à Garmin Connect). L'ID athlète et la clé API
 (intervals.icu → Settings → Developer Settings) se saisissent dans Réglages ;
-aucune variable Vercel n'est nécessaire.
+aucune variable Vercel n'est nécessaire. Les séances se valident à la main :
+pour une séance de course, les sorties Garmin des jours autour sont proposées
+et remplissent durée, km et D+ ; le renfo se valide sans Garmin.
 
 Envoi à la montre : une sortie du plan peut partir dans le calendrier
 intervals.icu, en entraînement structuré (allures en min/km). intervals.icu

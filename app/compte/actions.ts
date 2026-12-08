@@ -6,7 +6,6 @@ import { redirect } from "next/navigation";
 import { isAuthenticated } from "@/lib/auth";
 import { importData, parseBackup } from "@/lib/backup";
 import { runMigrations } from "@/lib/db";
-import { matchActivities } from "@/lib/plan";
 import { saveSetting, validSetting, type SettingKey, type Settings } from "@/lib/settings";
 import { parisToday } from "@/lib/dates";
 import { importSince } from "@/lib/sync";
@@ -57,14 +56,14 @@ export async function importAction(_state: ImportState, form: FormData): Promise
 
 export type IntervalsState = { error?: string };
 
-/** Relie intervals.icu avec l'ID athlète et la clé API, puis importe le plan. */
+/** Relie intervals.icu avec l'ID athlète et la clé API, puis importe les sorties. */
 export async function connectIntervalsAction(_state: IntervalsState, form: FormData): Promise<IntervalsState> {
   await guard();
   const result = await connectIntervals(form.get("athlete"), form.get("key"));
   if ("error" in result) return { error: result.error };
   let target = "/compte?sync=ok";
   try {
-    await syncIntervals(importSince(parisToday()), matchActivities);
+    await syncIntervals(importSince(parisToday()));
   } catch {
     target = "/compte?sync=relie";
   }
@@ -76,7 +75,7 @@ export async function syncIntervalsAction(): Promise<void> {
   await guard();
   let target = "/compte?sync=synchro";
   try {
-    await syncIntervals(importSince(parisToday()), matchActivities);
+    await syncIntervals(importSince(parisToday()));
   } catch {
     target = "/compte?sync=erreur";
   }

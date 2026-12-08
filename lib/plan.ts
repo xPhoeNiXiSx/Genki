@@ -1,6 +1,6 @@
 import { query } from "@/lib/db";
-import { dayOffset, PLAN_START, PREVIOUS_PLAN_START, PLAN_WEEKS, RENFO_LEVELS, plannedSessions, type PlanBlock, type PlanKind, type PlanWeek } from "@/lib/plan-data";
-import { RUN_TYPES, planKindOf, type Activity } from "@/lib/activities";
+import { dayOffset, plannedDate, PLAN_START, PREVIOUS_PLAN_START, PLAN_WEEKS, RENFO_LEVELS, plannedSessions, type PlanBlock, type PlanKind, type PlanWeek } from "@/lib/plan-data";
+import { RUN_TYPES } from "@/lib/activities";
 import { parisToday } from "@/lib/dates";
 import { addDays, formOf } from "@/lib/stats";
 import { listWellness } from "@/lib/wellness";
@@ -207,6 +207,8 @@ export type PlanReport = {
   actualClimb: number | null;
   feeling: number | null;
   note: string | null;
+  /** La course Garmin choisie à la validation (séances de course seulement). */
+  activityId?: string | null;
 };
 
 /** Coche la séance comme faite, avec ce qui a été réellement couru. */
@@ -214,9 +216,9 @@ export async function completePlanSession(id: string, report: PlanReport, now = 
   const rows = await query<{ id: string }>(
     `update plan_sessions
         set status = 'done', done_at = coalesce(done_at, $2), actual_seconds = $3, actual_meters = $4,
-            actual_climb = $5, feeling = $6, note = $7
+            actual_climb = $5, feeling = $6, note = $7, activity_id = $8
       where id = $1 returning id`,
-    [id, now.toISOString(), report.actualSeconds, report.actualMeters, report.actualClimb, report.feeling, report.note],
+    [id, now.toISOString(), report.actualSeconds, report.actualMeters, report.actualClimb, report.feeling, report.note, report.activityId ?? null],
   );
   return rows.length > 0;
 }
@@ -270,7 +272,8 @@ export function parsePlanReport(form: FormData): { report: PlanReport } | { erro
   const feeling = rawFeeling ? Number(rawFeeling) : null;
   if (feeling !== null && (!Number.isInteger(feeling) || feeling < 1 || feeling > 5)) return { error: "Ressenti de 1 à 5." };
 
-  return { report: { actualSeconds, actualMeters, actualClimb, feeling, note: text("note").slice(0, 1000) || null } };
+  const activityId = text("activityId");
+  return { report: { actualSeconds, actualMeters, actualClimb, feeling, note: text("note").slice(0, 1000) || null, activityId: /^intervals:[A-Za-z0-9_-]{1,40}$/.test(activityId) ? activityId : null } };
 }
 
 /** Semaine du plan en cours à une date (1 à 16), bornée au plan. */
@@ -310,37 +313,29 @@ export function planWeekOf(date: string): number | null {
   return week >= 1 && week <= PLAN_WEEKS.length ? week : null;
 }
 
+export type GarminRun = { id: string; name: string; day: string; seconds: number; meters: number; climb: number };
+
 /**
- * Coche le plan avec des activités importées : chaque activité coche, dans
- * sa semaine, la séance à faire du même type dont la durée prévue est la
- * plus proche. Ressenti et note restent à saisir. Renvoie le nombre de
- * séances cochées.
+ * Les courses Garmin (importées d'intervals.icu) qu'on peut rattacher à une
+ * séance de course au moment de la valider : celles des 3 jours autour du
+ * jour prévu, pas déjà rattachées à une autre séance, la plus proche du
+ * jour prévu d'abord. Rien pour un renfo : il se valide à la main.
  */
-export async function matchActivities(activities: Activity[]): Promise<number> {
-  if (activities.length === 0) return 0;
-  const sessions = await listPlanSessions();
-  let checked = 0;
-  for (const a of [...activities].sort((x, y) => x.startDate.getTime() - y.startDate.getTime())) {
-    const kind = planKindOf(a.sportType);
-    const week = planWeekOf(a.localDate);
-    if (!kind || !week || sessions.some((s) => s.activityId === a.id)) continue;
-    const candidates = sessions.filter((s) => s.week === week && s.kind === kind && s.status === "todo");
-    if (candidates.length === 0) continue;
-    const seconds = a.movingSeconds || a.elapsedSeconds;
-    const best = candidates.reduce((x, y) => (Math.abs(y.targetSeconds - seconds) < Math.abs(x.targetSeconds - seconds) ? y : x));
-    const rows = await query<{ id: string }>(
-      `update plan_sessions
-          set status = 'done', done_at = $2, actual_seconds = $3, actual_meters = $4, actual_climb = $5, activity_id = $6
-        where id = $1 and status = 'todo' returning id`,
-      [best.id, a.startDate.toISOString(), seconds || null, kind === "course" ? a.distanceMeters || null : null, kind === "course" ? a.climbMeters : null, a.id],
-    );
-    if (rows.length > 0) {
-      best.status = "done";
-      best.activityId = a.id;
-      checked++;
-    }
-  }
-  return checked;
+export async function garminRunsFor(session: Pick<PlanSession, "id" | "kind" | "week" | "position" | "title">): Promise<GarminRun[]> {
+  if (session.kind !== "course") return [];
+  const day = plannedDate(session);
+  const rows = await query<{ id: string; name: string; day: string; moving_seconds: number; elapsed_seconds: number; distance_meters: number; climb_meters: number }>(
+    `select a.id, a.name, to_char((a.start_date at time zone 'Europe/Paris')::date, 'YYYY-MM-DD') as day,
+            a.moving_seconds, a.elapsed_seconds, a.distance_meters, a.climb_meters
+       from activities a
+      where a.sport_type = any($1::text[])
+        and (a.start_date at time zone 'Europe/Paris')::date between ($2::date - 3) and ($2::date + 3)
+        and not exists (select 1 from plan_sessions p where p.activity_id = a.id and p.id <> $3)
+      order by abs((a.start_date at time zone 'Europe/Paris')::date - $2::date), a.start_date desc
+      limit 5`,
+    [[...RUN_TYPES], day, session.id],
+  );
+  return rows.map((r) => ({ id: r.id, name: r.name, day: r.day, seconds: r.moving_seconds || r.elapsed_seconds, meters: r.distance_meters, climb: r.climb_meters }));
 }
 
 // --- Adaptation ----------------------------------------------------------------

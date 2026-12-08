@@ -1,5 +1,4 @@
 import { getIntervalsConnection, syncIntervals } from "@/lib/intervals";
-import { matchActivities } from "@/lib/plan";
 import { PLAN_START } from "@/lib/plan-data";
 import { addDays } from "@/lib/stats";
 
@@ -20,5 +19,5 @@ export async function syncIfStale(today: string): Promise<void> {
   if (!connection) return;
   if (connection.lastSyncAt && Date.now() - connection.lastSyncAt.getTime() < 30 * 60_000) return;
   const timeout = new Promise<void>((resolve) => setTimeout(resolve, 6000));
-  await Promise.race([syncIntervals(importSince(today), matchActivities).catch(() => undefined), timeout]);
+  await Promise.race([syncIntervals(importSince(today)).catch(() => undefined), timeout]);
 }

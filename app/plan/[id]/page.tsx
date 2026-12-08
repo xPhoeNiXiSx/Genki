@@ -8,7 +8,7 @@ import { CLUB_TITLE, PLAN_WEEKS, RENFO_LEVELS, plannedDate, renfoCircuits } from
 import { getWatchEntry } from "@/lib/plan-watch";
 import { planExerciseLinks, type PlanExerciseLink } from "@/lib/plan-exercises";
 import { glossaryFor } from "@/lib/plan-glossary";
-import { getPlanSession, listAdjustments, listPlanSessions, renfoLevel, withAdjustment } from "@/lib/plan";
+import { garminRunsFor, getPlanSession, listAdjustments, listPlanSessions, renfoLevel, withAdjustment } from "@/lib/plan";
 
 import { databaseBlocker } from "../../db-screens";
 import { BodyMap } from "../../ui/body-map";
@@ -60,6 +60,7 @@ export default async function PlanSessionPage({ params }: { params: Promise<{ id
   const all = await listPlanSessions();
   const level = renfoLevel(all);
   const count = all.filter((s) => s.week === session.week).length;
+  const garmin = await garminRunsFor(session);
   const circuits = session.kind === "renfo" ? renfoCircuits(session.blocks, session.status === "todo" ? level.level : 1) : null;
   const tibias = circuits?.[1] ?? null;
   // La séance club se fait avec le coach : rien à envoyer à la montre.
@@ -108,7 +109,7 @@ export default async function PlanSessionPage({ params }: { params: Promise<{ id
           <span style={{ display: "grid", gap: 2 }}>
             <strong>Faite</strong>
             <span className="mono" style={{ fontSize: 12 }}>{planLine(session)}</span>
-            {session.activityId ? <span className="muted" style={{ fontSize: 12 }}>importée d&apos;intervals.icu · ajoute ton ressenti avec « Corriger »</span> : null}
+            {session.activityId ? <span className="muted" style={{ fontSize: 12 }}>avec ta sortie Garmin</span> : null}
             {session.note ? <span className="muted" style={{ fontSize: 13 }}>{session.note}</span> : null}
           </span>
         </div>
@@ -244,7 +245,7 @@ export default async function PlanSessionPage({ params }: { params: Promise<{ id
               <input type="hidden" name="status" value="skipped" />
               <button type="submit" className="btn" style={{ width: "100%", height: 56, borderRadius: 28, background: "transparent", color: "var(--ink)", border: "1.5px solid var(--ink)" }}>Pas faite</button>
             </form>
-            <ReportSheet session={session} label="Je l'ai faite" />
+            <ReportSheet session={session} label="Je l'ai faite" garmin={garmin} />
           </div>
         ) : (
           <div style={{ display: "grid", gridTemplateColumns: session.status === "done" ? "minmax(0, 1fr) minmax(0, 1.4fr)" : "1fr", gap: 10 }}>
@@ -269,7 +270,7 @@ export default async function PlanSessionPage({ params }: { params: Promise<{ id
                 </button>
               </form>
             )}
-            {session.status === "done" ? <ReportSheet session={session} label="Corriger" /> : null}
+            {session.status === "done" ? <ReportSheet session={session} label="Corriger" garmin={garmin} /> : null}
           </div>
         )}
       </div>
