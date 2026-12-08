@@ -1,5 +1,5 @@
 import { query } from "@/lib/db";
-import { dayOffset, PLAN_START, PLAN_WEEKS, RENFO_LEVELS, plannedSessions, type PlanBlock, type PlanKind, type PlanWeek } from "@/lib/plan-data";
+import { dayOffset, PLAN_START, PREVIOUS_PLAN_START, PLAN_WEEKS, RENFO_LEVELS, plannedSessions, type PlanBlock, type PlanKind, type PlanWeek } from "@/lib/plan-data";
 import { RUN_TYPES, planKindOf, type Activity } from "@/lib/activities";
 import { parisToday } from "@/lib/dates";
 import { addDays, formOf } from "@/lib/stats";
@@ -85,6 +85,7 @@ function fromRow(row: Row): PlanSession {
  */
 export async function ensurePlan(): Promise<void> {
   const sessions = plannedSessions();
+  const carried = await rebuildIfMoved();
   const payload = [
     JSON.stringify(
       sessions.map((s) => ({
@@ -123,6 +124,65 @@ export async function ensurePlan(): Promise<void> {
              or p.target_meters is distinct from s.target_meters or p.target_climb is distinct from s.target_climb)`,
     payload,
   );
+  if (carried) await carryOver(carried);
+}
+
+type Carried = {
+  rows: { week: number; title: string; status: string; done_at: string | Date | null; actual_seconds: number | null; actual_meters: number | null;
+    actual_climb: number | null; feeling: number | null; note: string | null; activity_id: string | null; event_id: string | null; day: string | null }[];
+  previousStart: string;
+};
+
+/**
+ * Si le premier lundi du plan a changé, on repart d'un plan neuf : les
+ * séances, ajustements et envois à la montre de l'ancien calendrier sont
+ * effacés. Renvoie ce qui avait été fait (ou envoyé) depuis le nouveau
+ * départ, pour le reporter ensuite.
+ */
+async function rebuildIfMoved(): Promise<Carried | null> {
+  // Une seule requête « gagne » le changement de départ, même si plusieurs
+  // pages chargent en même temps : les autres ne voient rien à faire.
+  const claimed = await query<{ previous: string | null }>(
+    `with old as (select value from plan_meta where key = 'start')
+     insert into plan_meta (key, value) values ('start', $1)
+     on conflict (key) do update set value = excluded.value where plan_meta.value is distinct from excluded.value
+     returning (select value from old) as previous`,
+    [PLAN_START],
+  );
+  if (claimed.length === 0) return null;
+  const rows = await query<Carried["rows"][number]>(
+    `select p.week, p.title, p.status, p.done_at, p.actual_seconds, p.actual_meters, p.actual_climb, p.feeling, p.note,
+            p.activity_id, w.event_id, to_char(w.day, 'YYYY-MM-DD') as day
+       from plan_sessions p left join plan_watch w on w.session_id = p.id
+      where p.status <> 'todo' or w.event_id is not null`,
+  );
+  await query(`delete from plan_sessions`);
+  await query(`delete from plan_adjustments`);
+  return rows.length ? { rows, previousStart: claimed[0].previous ?? PREVIOUS_PLAN_START } : null;
+}
+
+/** Reporte sur le nouveau plan ce qui a été fait depuis son départ, séance par séance (même semaine, même titre). */
+async function carryOver({ rows, previousStart }: Carried): Promise<void> {
+  const fresh = await query<{ id: string; week: number; title: string }>(`select id, week, title from plan_sessions`);
+  const used = new Set<string>();
+  for (const r of rows) {
+    const monday = addDays(previousStart, (r.week - 1) * 7);
+    if (monday < PLAN_START) continue;
+    const week = Math.round((Date.parse(monday) - Date.parse(PLAN_START)) / (7 * 86_400_000)) + 1;
+    const target = fresh.find((f) => f.week === week && f.title === r.title && !used.has(f.id));
+    if (!target) continue;
+    used.add(target.id);
+    if (r.status !== "todo") {
+      await query(
+        `update plan_sessions set status = $2, done_at = $3, actual_seconds = $4, actual_meters = $5, actual_climb = $6,
+                feeling = $7, note = $8, activity_id = $9 where id = $1`,
+        [target.id, r.status, r.done_at, r.actual_seconds, r.actual_meters, r.actual_climb, r.feeling, r.note, r.activity_id],
+      );
+    }
+    if (r.event_id && r.day) {
+      await query(`insert into plan_watch (session_id, event_id, day) values ($1, $2, $3) on conflict (session_id) do nothing`, [target.id, r.event_id, r.day]);
+    }
+  }
 }
 
 /** Les séances dans l'ordre où on les fait : par jour prévu, puis par position. */

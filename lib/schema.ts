@@ -205,6 +205,13 @@ export const SCHEMA_STATEMENTS: string[] = [
   // null = pas encore analysée.
   `alter table activities add column if not exists best_speeds jsonb`,
 
+  // Le premier lundi du plan enregistré : s'il change, le plan est reconstruit
+  // (ce qui a été fait depuis le nouveau départ est repris).
+  `create table if not exists plan_meta (
+     key    text primary key,
+     value  text not null
+   )`,
+
   // Historique des séances. Le nom du programme est recopié : une séance
   // reste lisible même si le programme est renommé ou supprimé ensuite.
   `create table if not exists workout_sessions (

@@ -116,7 +116,7 @@ async function main() {
   ok("le schéma est idempotent");
 
   // Une base restée à une version antérieure : il lui manque les derniers ajouts.
-  await query(`drop table wellness`);
+  await query(`drop table plan_meta`);
   await query(`alter table activities drop column best_speeds`);
   assert.equal(await isSchemaReady(), false);
   await ensureSchema();
@@ -128,6 +128,7 @@ async function main() {
   await trainingPlan();
   await watchWorkouts();
   await statsAndWellness();
+  await planRebuild();
   await settingsAndBackup();
   pureLogic();
 
@@ -446,38 +447,38 @@ async function settingsAndBackup() {
 
 async function trainingPlan() {
   const planned = plannedSessions();
-  assert.equal(PLAN_WEEKS.length, 16);
-  assert.equal(PLAN_WEEKS[0].monday, "2026-11-30");
-  assert.equal(PLAN_WEEKS[15].monday, "2027-03-15");
+  assert.equal(PLAN_WEEKS.length, 15);
+  assert.equal(PLAN_WEEKS[0].monday, "2026-12-07");
+  assert.equal(PLAN_WEEKS[14].monday, "2027-03-15");
   // Club le jeudi, sauf vacances scolaires zone B (Noël, hiver) et semaine de course.
-  assert.deepEqual(PLAN_WEEKS.filter((w) => !w.club).map((w) => w.week), [4, 5, 13, 14, 16]);
+  assert.deepEqual(PLAN_WEEKS.filter((w) => !w.club).map((w) => w.week), [3, 4, 12, 13, 15]);
   assert.equal(PLAN_WEEKS[0].km, PLAN_WEEKS[0].baseKm + 11);
-  assert.equal(planned.length, 15 * 5 + 4 + 11);
+  assert.equal(planned.length, 14 * 5 + 4 + 10);
   const clubWeek1 = planned.filter((s) => s.week === 1);
   assert.equal(clubWeek1.at(-1)!.title, CLUB_TITLE);
-  assert.deepEqual(inWeekOrder(clubWeek1).map((s) => s.title)[3], CLUB_TITLE);
-  assert.ok(!planned.some((s) => s.week === 4 && s.title === CLUB_TITLE));
+  assert.deepEqual(inWeekOrder(clubWeek1).map((s) => s.title)[2], CLUB_TITLE);
+  assert.ok(!planned.some((s) => s.week === 3 && s.title === CLUB_TITLE));
   // La semaine type : lundi renfo A, mardi qualité, mercredi renfo B, jeudi club, samedi footing, dimanche sortie longue.
   assert.deepEqual(inWeekOrder(clubWeek1).map((s) => [plannedDate(s), s.title.split(" ·")[0]]), [
-    ["2026-11-30", "Renfo A"],
-    ["2026-12-01", "Côtes courtes"],
-    ["2026-12-02", "Renfo B"],
-    ["2026-12-03", CLUB_TITLE],
-    ["2026-12-05", "Footing en endurance"],
-    ["2026-12-06", "Sortie longue"],
+    ["2026-12-07", "Renfo A"],
+    ["2026-12-08", "Côtes courtes"],
+    ["2026-12-10", CLUB_TITLE],
+    ["2026-12-11", "Renfo B"],
+    ["2026-12-12", "Footing en endurance"],
+    ["2026-12-13", "Sortie longue"],
   ]);
   assert.equal(plannedDate(planned.find((s) => s.title === "Semi d'Orvault")!), "2027-03-14");
-  const week2 = planned.filter((s) => s.week === 2);
-  assert.match(week2.find((s) => s.title === CLUB_TITLE)!.summary, /test VMA/);
-  assert.equal(plannedDate(week2.find((s) => s.title.startsWith("Renfo B"))!), "2026-12-11");
+  // Semaine 1 : test VMA au club le jeudi, renfo B décalé au vendredi.
+  assert.match(clubWeek1.find((s) => s.title === CLUB_TITLE)!.summary, /test VMA/);
+  assert.equal(plannedDate(planned.filter((s) => s.week === 2).find((s) => s.title.startsWith("Renfo B"))!), "2026-12-16");
   assert.equal(plannedDate(planned.find((s) => s.title.startsWith("EcoTrail"))!), RACE.date);
   for (const w of PLAN_WEEKS) {
     const dates = planned.filter((s) => s.week === w.week).map(plannedDate);
     assert.equal(new Set(dates).size, dates.length, `deux séances le même jour en semaine ${w.week}`);
   }
-  assert.ok(planned.some((s) => s.week === 15 && s.title === "Semi d'Orvault"));
-  assert.ok(planned.some((s) => s.week === 16 && s.targetMeters === 45000));
-  ok("le plan compte 16 semaines, du 30 novembre à la course, semi d'Orvault et séances club du jeudi compris");
+  assert.ok(planned.some((s) => s.week === 14 && s.title === "Semi d'Orvault"));
+  assert.ok(planned.some((s) => s.week === 15 && s.targetMeters === 45000));
+  ok("le plan compte 15 semaines, du 7 décembre à la course, semi d'Orvault et séances club du jeudi compris");
 
   const sessions = await listPlanSessions();
   assert.equal(sessions.length, planned.length);
@@ -509,15 +510,15 @@ async function trainingPlan() {
   await setPlanStatus(first.id, "todo");
   ok("une séance se coche avec le réalisé, se marque non faite ou se remet à faire");
 
-  assert.equal(currentWeek("2026-11-02"), 1);
-  assert.equal(currentWeek("2026-12-06"), 1);
-  assert.equal(currentWeek("2026-12-07"), 2);
-  assert.equal(currentWeek("2027-03-20"), 16);
-  assert.equal(currentWeek("2027-05-01"), 16);
+  assert.equal(currentWeek("2026-11-09"), 1);
+  assert.equal(currentWeek("2026-12-13"), 1);
+  assert.equal(currentWeek("2026-12-14"), 2);
+  assert.equal(currentWeek("2027-03-20"), 15);
+  assert.equal(currentWeek("2027-05-01"), 15);
   assert.equal(daysToRace("2026-11-30", "2027-03-20"), 110);
   ok("la semaine en cours et le compte à rebours suivent le calendrier");
 
-  const fartlek = planned.find((x) => x.title === "Fartlek")!;
+  const fartlek = planned.find((x) => x.title === "Fartlek léger")!;
   const words = glossaryFor([fartlek.title, fartlek.summary, ...fartlek.blocks.flatMap((b) => [b.label, b.detail])]).map((g) => g.term);
   assert.ok(words.includes("Fartlek"));
   assert.ok(words.includes("Échauffement"));
@@ -558,25 +559,25 @@ async function trainingPlan() {
   ok("chaque renfo se lit comme un bloc en 3 tours puis la routine tibias, plus dur selon le niveau");
 
   // intervals.icu : une activité se traduit, se range par type, ne s'importe qu'une fois.
-  const run = fromIntervals({ id: "i42", name: "Sortie du dimanche", type: "TrailRun", source: "GARMIN_CONNECT", start_date_local: "2026-12-06T09:30:00", start_date: "2026-12-06T08:30:00Z", moving_time: 4980, elapsed_time: 5200, distance: 11234.5, total_elevation_gain: 96.4 })!;
-  assert.deepEqual([run.id, run.localDate, run.distanceMeters, run.climbMeters, run.movingSeconds], ["intervals:i42", "2026-12-06", 11235, 96, 4980]);
-  assert.equal(fromIntervals({ id: "i9", type: "Run", source: "STRAVA", start_date_local: "2026-12-06T09:30:00" }), null);
+  const run = fromIntervals({ id: "i42", name: "Sortie du dimanche", type: "TrailRun", source: "GARMIN_CONNECT", start_date_local: "2026-12-13T09:30:00", start_date: "2026-12-13T08:30:00Z", moving_time: 4980, elapsed_time: 5200, distance: 11234.5, total_elevation_gain: 96.4 })!;
+  assert.deepEqual([run.id, run.localDate, run.distanceMeters, run.climbMeters, run.movingSeconds], ["intervals:i42", "2026-12-13", 11235, 96, 4980]);
+  assert.equal(fromIntervals({ id: "i9", type: "Run", source: "STRAVA", start_date_local: "2026-12-13T09:30:00" }), null);
   assert.equal(planKindOf("Run"), "course");
   assert.equal(planKindOf("WeightTraining"), "renfo");
   assert.equal(planKindOf("Ride"), null);
   // Un footing tard le soir reste dans sa journée, et donc dans sa semaine.
-  const late = fromIntervals({ id: "i40", type: "Run", start_date_local: "2026-12-06T23:30:00", moving_time: 1800, distance: 4000 })!;
-  assert.equal(late.localDate, "2026-12-06");
-  const strength = fromIntervals({ id: "i43", name: "Renfo", type: "WeightTraining", start_date_local: "2026-12-02T19:00:00", moving_time: 1900 })!;
-  const ride = fromIntervals({ id: "i44", name: "Vélo", type: "Ride", start_date_local: "2026-12-03T19:00:00", moving_time: 3600, distance: 30000 })!;
-  const outside = fromIntervals({ id: "i45", name: "Avant le plan", type: "Run", start_date_local: "2026-11-20T09:00:00", moving_time: 2700, distance: 6500 })!;
+  const late = fromIntervals({ id: "i40", type: "Run", start_date_local: "2026-12-13T23:30:00", moving_time: 1800, distance: 4000 })!;
+  assert.equal(late.localDate, "2026-12-13");
+  const strength = fromIntervals({ id: "i43", name: "Renfo", type: "WeightTraining", start_date_local: "2026-12-09T19:00:00", moving_time: 1900 })!;
+  const ride = fromIntervals({ id: "i44", name: "Vélo", type: "Ride", start_date_local: "2026-12-10T19:00:00", moving_time: 3600, distance: 30000 })!;
+  const outside = fromIntervals({ id: "i45", name: "Avant le plan", type: "Run", start_date_local: "2026-11-27T09:00:00", moving_time: 2700, distance: 6500 })!;
   const fresh = await saveActivities([run, strength, ride, outside]);
   assert.equal(fresh.length, 4);
   assert.equal((await saveActivities([run])).length, 0);
   ok("une activité d'intervals.icu se traduit, se range par type et ne s'importe qu'une fois ; les coquilles Strava sont écartées");
 
-  assert.equal(planWeekOf("2026-11-29"), null);
-  assert.equal(planWeekOf("2026-12-06"), 1);
+  assert.equal(planWeekOf("2026-12-06"), null);
+  assert.equal(planWeekOf("2026-12-13"), 1);
   assert.equal(await matchActivities(fresh), 2);
   const week1 = (await listPlanSessions()).filter((x) => x.week === 1);
   const long = week1.find((x) => x.title === "Sortie longue")!;
@@ -593,8 +594,8 @@ async function trainingPlan() {
     ({ ...week1[0], kind, status, feeling, actualMeters: null, targetMeters: null }) as typeof week1[0];
   const full = [mk("course", "done", 5), mk("renfo", "done", 5), mk("course", "done", 5), mk("renfo", "todo"), mk("course", "done", 5)];
   assert.equal(decideAdjustment(1, full).factor, 1);
-  assert.equal(decideAdjustment(3, full).factor, 1.05);
-  assert.equal(decideAdjustment(4, full).factor, 1);
+  assert.equal(decideAdjustment(2, full).factor, 1.05);
+  assert.equal(decideAdjustment(3, full).factor, 1); // semaine allégée des fêtes
   assert.equal(decideAdjustment(3, [mk("course", "skipped"), mk("course", "todo"), mk("course", "done", 3), mk("renfo", "done")]).factor, 0.8);
   assert.equal(decideAdjustment(3, [mk("course", "done", 2), mk("course", "done", 1), mk("course", "done", 3)]).factor, 0.85);
   const oneMissed = decideAdjustment(3, [mk("course", "skipped"), mk("course", "done", 3), mk("course", "done", 3), mk("renfo", "todo"), mk("renfo", "todo")]);
@@ -761,20 +762,20 @@ async function watchWorkouts() {
   try {
     await query(`insert into integrations (provider, athlete_id, athlete_name, access_token, refresh_token, expires_at)
                  values ('intervals', 'i1', null, 'cle-de-test', '', 'infinity') on conflict (provider) do nothing`);
-    await sendToWatch(seuil, "2026-12-03");
-    assert.deepEqual(await getWatchEntry(seuil.id), { day: "2026-12-03", eventId: "4242" });
+    await sendToWatch(seuil, "2026-12-10");
+    assert.deepEqual(await getWatchEntry(seuil.id), { day: "2026-12-10", eventId: "4242" });
     assert.equal(calls[0].method, "POST");
     assert.match(calls[0].url, /\/athlete\/i1\/events$/);
     assert.equal((calls[0].body as { category: string }).category, "WORKOUT");
-    await sendToWatch(seuil, "2026-12-04");
+    await sendToWatch(seuil, "2026-12-11");
     assert.equal(calls[1].method, "PUT");
     assert.match(calls[1].url, /\/events\/4242$/);
-    assert.equal((await getWatchEntry(seuil.id))?.day, "2026-12-04");
+    assert.equal((await getWatchEntry(seuil.id))?.day, "2026-12-11");
     await removeFromWatch(seuil.id);
     assert.equal(calls[2].method, "DELETE");
     assert.equal(await getWatchEntry(seuil.id), null);
     const renfo = sessions.find((s) => s.kind === "renfo")!;
-    await assert.rejects(sendToWatch(renfo, "2026-12-03"));
+    await assert.rejects(sendToWatch(renfo, "2026-12-10"));
   } finally {
     globalThis.fetch = realFetch;
   }
@@ -783,36 +784,36 @@ async function watchWorkouts() {
 
 async function statsAndWellness() {
   // La fréquence cardiaque arrive avec les sorties, et complète une sortie déjà importée.
-  const run = fromIntervals({ id: "i42", type: "TrailRun", start_date_local: "2026-12-06T09:30:00", start_date: "2026-12-06T08:30:00Z", moving_time: 4980, distance: 11234.5, average_heartrate: 141.6 })!;
+  const run = fromIntervals({ id: "i42", type: "TrailRun", start_date_local: "2026-12-13T09:30:00", start_date: "2026-12-13T08:30:00Z", moving_time: 4980, distance: 11234.5, average_heartrate: 141.6 })!;
   assert.equal(run.avgHr, 142);
   assert.equal((await saveActivities([run])).length, 0);
   assert.equal((await query<{ avg_hr: number }>(`select avg_hr from activities where id = 'intervals:i42'`))[0].avg_hr, 142);
   ok("la FC moyenne d'une sortie est importée, y compris pour une sortie déjà connue");
 
-  assert.equal(mondayOf("2026-12-06"), "2026-11-30");
-  assert.equal(mondayOf("2026-11-30"), "2026-11-30");
-  const weeks = await weeklyVolume("2026-12-06", 3);
+  assert.equal(mondayOf("2026-12-13"), "2026-12-07");
+  assert.equal(mondayOf("2026-12-07"), "2026-12-07");
+  const weeks = await weeklyVolume("2026-12-13", 3);
   assert.deepEqual(weeks.map((w) => [w.monday, w.label, w.km, w.plannedKm, w.current]), [
-    ["2026-11-16", "16/11", 6.5, 0, false],
-    ["2026-11-23", "23/11", 0, 0, false],
-    ["2026-11-30", "S1", 11.2, PLAN_WEEKS[0].km, true],
+    ["2026-11-23", "23/11", 6.5, 0, false],
+    ["2026-11-30", "30/11", 0, 0, false],
+    ["2026-12-07", "S1", 11.2, PLAN_WEEKS[0].km, true],
   ]);
-  const paces = await paceGroups("2026-12-06");
+  const paces = await paceGroups("2026-12-13");
   assert.deepEqual(paces.map((p) => [p.name, p.runs, p.secondsPerKm]), [["Endurance", 1, 415], ["Sortie longue", 1, 443], ["Fractions & côtes", 0, null]]);
   assert.equal(paces[1].avgHr, 142);
   assert.equal(paces[1].longestKm, 11.2);
   const totals = await planTotals();
   assert.deepEqual([totals.km, totals.climb, totals.total], [11.2, 96, plannedSessions().length]);
-  const active = await activeDays("2026-11-30", "2026-12-06");
-  assert.ok(active.has("2026-12-06") && active.has("2026-12-02") && !active.has("2026-12-01"));
+  const active = await activeDays("2026-12-07", "2026-12-13");
+  assert.ok(active.has("2026-12-13") && active.has("2026-12-09") && !active.has("2026-12-08"));
   ok("les stats rangent les km par semaine face au plan et les allures par type de sortie");
 
   assert.equal(fromIntervalsWellness({ id: "pas une date" }), null);
-  const day = fromIntervalsWellness({ id: "2026-12-06", ctl: 31.24, atl: 27.9, restingHR: 52.4, hrv: 63.5, sleepSecs: 25800.4, vo2max: 46 })!;
-  assert.deepEqual(day, { day: "2026-12-06", ctl: 31.2, atl: 27.9, restingHr: 52, hrv: 63.5, sleepSecs: 25800, vo2max: 46 });
-  await saveWellness([{ ...day, day: "2026-11-29", ctl: 28, atl: 20, hrv: 60, sleepSecs: 27000, vo2max: null }, day]);
+  const day = fromIntervalsWellness({ id: "2026-12-13", ctl: 31.24, atl: 27.9, restingHR: 52.4, hrv: 63.5, sleepSecs: 25800.4, vo2max: 46 })!;
+  assert.deepEqual(day, { day: "2026-12-13", ctl: 31.2, atl: 27.9, restingHr: 52, hrv: 63.5, sleepSecs: 25800, vo2max: 46 });
+  await saveWellness([{ ...day, day: "2026-12-06", ctl: 28, atl: 20, hrv: 60, sleepSecs: 27000, vo2max: null }, day]);
   await saveWellness([{ ...day, restingHr: 51 }]);
-  const list = await listWellness("2026-11-01", "2026-12-06");
+  const list = await listWellness("2026-11-08", "2026-12-13");
   assert.equal(list.length, 2);
   assert.equal(list[1].restingHr, 51);
   const form = formOf(list)!;
@@ -822,13 +823,13 @@ async function statsAndWellness() {
   assert.equal(formOf([]), null);
   ok("les données santé de la montre s'enregistrent et donnent la forme et la récup");
 
-  const signals = await bodySignals(1, "2026-12-10");
+  const signals = await bodySignals(1, "2026-12-17");
   assert.equal(signals.recentKm, 6.5 / 4);
   assert.equal(signals.tsb, 8);
   assert.deepEqual([signals.hrvDrop, signals.restingRise], [false, false]);
   // Avant le plan, seuls les jours passés comptent.
-  assert.equal((await bodySignals(1, "2026-11-21")).recentKm, 6.5 / 4);
-  assert.equal((await bodySignals(1, "2026-11-19")).recentKm, null);
+  assert.equal((await bodySignals(1, "2026-11-28")).recentKm, 6.5 / 4);
+  assert.equal((await bodySignals(1, "2026-11-26")).recentKm, null);
   ok("les signaux de la montre se lisent avant chaque semaine du plan");
 
   // Synchro : on remonte jusqu'à `since` tant que rien d'aussi ancien n'est
@@ -837,7 +838,7 @@ async function statsAndWellness() {
   const realFetch = globalThis.fetch;
   globalThis.fetch = (async (url: string) => {
     urls.push(url);
-    const body = url.includes("/wellness") ? [{ id: "2026-12-07", ctl: 33, atl: 30, restingHR: 50 }] : [];
+    const body = url.includes("/wellness") ? [{ id: "2026-12-14", ctl: 33, atl: 30, restingHR: 50 }] : [];
     return new Response(JSON.stringify(body), { status: 200 });
   }) as typeof fetch;
   try {
@@ -846,7 +847,7 @@ async function statsAndWellness() {
     assert.ok(urls.some((u) => /\/wellness\?oldest=/.test(u)));
     assert.ok(urls.some((u) => /\/activity\/i42\/streams\.json\?types=time,velocity_smooth/.test(u)));
     assert.deepEqual((await query<{ best_speeds: unknown }>(`select best_speeds from activities where id = 'intervals:i42'`))[0].best_speeds, {});
-    assert.equal((await listWellness("2026-12-07", "2026-12-07"))[0]?.restingHr, 50);
+    assert.equal((await listWellness("2026-12-14", "2026-12-14"))[0]?.restingHr, 50);
   } finally {
     globalThis.fetch = realFetch;
   }
@@ -865,14 +866,37 @@ async function statsAndWellness() {
   assert.ok(Math.abs(best["360"] - 3) < 0.05);
   assert.ok(best["1200"] < 2.5);
   assert.equal(bestSpeeds([0, 1, 2], [3, 3, 3])["60"], undefined);
-  const est = estimateVma([{ day: "2026-11-25", name: "VMA", bestSpeeds: { "360": 3.9, "60": 4 } }])!;
+  const est = estimateVma([{ day: "2026-12-02", name: "VMA", bestSpeeds: { "360": 3.9, "60": 4 } }])!;
   assert.deepEqual([est.kmh, est.duration], [14, 360]);
   assert.equal(estimateVma([]), null);
   assert.ok(!(await runsToAnalyse(50)).includes("intervals:i42"));
   await saveBestSpeeds("intervals:i42", { "360": 3.9 });
-  const fromRuns = (await vmaFromRuns("2026-12-07"))!;
+  const fromRuns = (await vmaFromRuns("2026-12-14"))!;
   assert.equal(fromRuns.kmh, 14);
   ok("la VMA s'estime d'après la meilleure vitesse tenue sur 1 à 20 min, sauts de GPS écartés");
+}
+
+async function planRebuild() {
+  // Base restée sur l'ancien départ (30 novembre) : une séance faite la
+  // semaine du 30 novembre (qui ne compte plus) et une faite la semaine du
+  // 7 décembre (l'ancienne semaine 2), envoyée à la montre.
+  const before = await listPlanSessions();
+  await query(`update plan_meta set value = '2026-11-30' where key = 'start'`);
+  const renfoA = (week: number) => before.find((x) => x.week === week && x.title.startsWith("Renfo A"))!;
+  await query(`update plan_sessions set status = 'done', feeling = 5, done_at = '2026-12-01T18:00:00Z' where id = $1`, [renfoA(1).id]);
+  await query(`update plan_sessions set status = 'done', feeling = 4, note = 'facile', done_at = '2026-12-07T18:00:00Z' where id = $1`, [renfoA(2).id]);
+  await query(`delete from plan_watch`);
+  await query(`insert into plan_watch (session_id, event_id, day) values ($1, '777', '2026-12-07')`, [renfoA(2).id]);
+
+  const after = await listPlanSessions();
+  assert.equal(after.length, plannedSessions().length);
+  const done = after.filter((x) => x.status === "done");
+  assert.deepEqual(done.map((x) => [x.week, x.title.split(" ·")[0], x.feeling, x.note]), [[1, "Renfo A", 4, "facile"]]);
+  assert.equal((await getWatchEntry(done[0].id))?.eventId, "777");
+  assert.equal((await query<{ value: string }>(`select value from plan_meta where key = 'start'`))[0].value, PLAN_WEEKS[0].monday);
+  // Rejouer ne change plus rien.
+  assert.equal((await listPlanSessions()).filter((x) => x.status === "done").length, 1);
+  ok("quand le départ du plan change, le plan est reconstruit et ce qui a été fait depuis le nouveau départ est repris");
 }
 
 main().catch((error) => {

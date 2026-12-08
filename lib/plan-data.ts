@@ -1,6 +1,8 @@
 /**
- * Le plan EcoTrail Paris 2027 : 16 semaines, du lundi 30 novembre 2026 à la
- * course du samedi 20 mars 2027 (45 km, 800 m D+).
+ * Le plan EcoTrail Paris 2027 : 15 semaines, du lundi 7 décembre 2026 à la
+ * course du samedi 20 mars 2027 (45 km, 800 m D+). Il démarrait d'abord le
+ * 30 novembre ; cette semaine-là n'a pas compté, d'où une semaine de
+ * fondation en moins (« Premier fractionné » : le club s'en charge).
  *
  * Bâti pour un coureur à 3-4 sorties par semaine, 20 à 40 km, endurance
  * fondamentale vers 6:45 /km, objectif « finir bien ». Peu de dénivelé
@@ -21,7 +23,10 @@ export const RACE = {
 };
 
 /** Lundi de la première semaine. */
-export const PLAN_START = "2026-11-30";
+export const PLAN_START = "2026-12-07";
+
+/** Premier lundi d'une version antérieure du plan, pour reprendre ce qui a été fait. */
+export const PREVIOUS_PLAN_START = "2026-11-30";
 
 export const PHASES = ["Fondation", "Développement", "Spécifique", "Affûtage"] as const;
 export type Phase = (typeof PHASES)[number];
@@ -99,7 +104,6 @@ const cooldown = (m = 10): PlanBlock => ({ label: "Retour au calme", detail: "tr
 const QUALITY: QualityDef[] = [
   { title: "Côtes courtes", summary: "8 × 30 s en côte · récup en descendant", minutes: 50, climb: 90, why: "Force dans les jambes sans traumatisme. Prends une seule côte et fais-la en boucle.", blocks: [warmup(), { label: "Côtes", detail: "8 × 30 s en montée, appuis dynamiques · descente en trottinant", duration: "20′" }, cooldown(15)] },
   { title: "Côtes courtes", summary: "10 × 30 s en côte · récup en descendant", minutes: 55, climb: 110, why: "On ajoute deux répétitions : même côte, même qualité de foulée.", blocks: [warmup(), { label: "Côtes", detail: "10 × 30 s en montée · descente en trottinant", duration: "25′" }, cooldown(15)] },
-  { title: "Fartlek", summary: "8 × 1 min vite / 1 min lent", minutes: 50, climb: null, why: "Réveiller la vitesse sans se mettre dans le rouge.", blocks: [warmup(20), { label: "Fartlek", detail: "8 × (1 min soutenue, 1 min très lente)", duration: "16′" }, cooldown(14)] },
   { title: "Footing + lignes droites", summary: "40 min facile + 6 accélérations", minutes: 40, climb: null, why: "Semaine allégée : on garde la fréquence, on baisse la charge.", blocks: [{ label: "Footing", detail: "endurance fondamentale", duration: "32′" }, { label: "Lignes droites", detail: "6 × 80 m en accélérant, retour marché", duration: "8′" }] },
   { title: "Côtes longues", summary: "6 × 1 min 30 en côte (escaliers, pont)", minutes: 60, climb: 150, why: "Plus long en montée : c'est le format des côtes de l'EcoTrail.", blocks: [warmup(), { label: "Côtes longues", detail: "6 × 1 min 30 en montée régulière · descente au trot", duration: "30′" }, cooldown(15)] },
   { title: "Seuil", summary: `3 × 8 min vers ${SEUIL} /km · récup 2 min`, minutes: 60, climb: null, why: "Le seuil fait monter l'allure que tu tiens longtemps.", blocks: [warmup(), { label: "Seuil", detail: `3 × 8 min vers ${SEUIL} /km, récup 2 min trot`, duration: "30′" }, cooldown(15)] },
@@ -120,7 +124,6 @@ type WeekDef = { phase: Phase; title: string; km: number; easy: number; long: nu
 const WEEKS: WeekDef[] = [
   { phase: "Fondation", title: "Reprise structurée", km: 30, easy: 45, long: 80, longClimb: 100, tip: "Garde l'endurance vraiment facile : tu dois pouvoir parler en courant." },
   { phase: "Fondation", title: "Endurance + côtes courtes", km: 34, easy: 45, long: 95, longClimb: 120, tip: "Repère une côte de 30 à 60 s près de chez toi : elle servira tout le plan." },
-  { phase: "Fondation", title: "Premier fractionné", km: 38, easy: 50, long: 110, longClimb: 140, tip: "Le fractionné se court relâché : épaules basses, regard loin." },
   { phase: "Fondation", title: "Allégée · fêtes", km: 28, easy: 40, long: 75, longClimb: 80, tip: "Semaine allégée : c'est pendant le repos que le corps progresse.", light: true },
   { phase: "Développement", title: "Côtes longues", km: 40, easy: 50, long: 120, longClimb: 160, tip: "Pas de grande côte ? Les escaliers et les ponts sur la Loire font très bien l'affaire." },
   { phase: "Développement", title: "Seuil", km: 44, easy: 55, long: 135, longClimb: 180, tip: "Sur la sortie longue, bois toutes les 20 min, même sans soif." },
@@ -187,7 +190,7 @@ function addDays(iso: string, days: number): string {
  */
 export const CLUB_TITLE = "Séance club (coachée)";
 /** Semaine du test VMA au club (jeudi 10 décembre). */
-export const VMA_TEST_WEEK = 2;
+export const VMA_TEST_WEEK = 1;
 const CLUB_KM = 11;
 const SCHOOL_HOLIDAYS: [string, string][] = [
   ["2026-12-19", "2027-01-04"], // Noël
@@ -231,7 +234,7 @@ export function plannedSessions(): PlannedSession[] {
       kind: "course",
       title: last ? "Footing tranquille" : "Footing en endurance",
       summary: `${w.easy} min · 6:45–7:15 /km`,
-      why: week === 11 ? "Le jour qui précède la sortie longue : on enchaîne pour courir sur jambes fatiguées." : "La base : du volume facile, sans fatigue.",
+      why: w.title.startsWith("Enchaînement") ? "Le jour qui précède la sortie longue : on enchaîne pour courir sur jambes fatiguées." : "La base : du volume facile, sans fatigue.",
       blocks: [{ label: "Endurance fondamentale", detail: "6:45–7:15 /km, en aisance respiratoire", duration: `${w.easy}′` }],
       targetSeconds: minutes(w.easy),
       targetMeters: metersAt(minutes(w.easy), EASY_PACE),
@@ -273,7 +276,7 @@ export function plannedSessions(): PlannedSession[] {
       });
     }
 
-    if (week === 15) {
+    if (week === WEEKS.length - 1) {
       list.push({
         kind: "course",
         title: "Semi d'Orvault",
@@ -340,7 +343,7 @@ export function plannedSessions(): PlannedSession[] {
       list.push({
         kind: "course",
         title: CLUB_TITLE,
-        summary: week === 15 ? "jeudi soir · 3 jours avant le semi : reste en dedans" : "jeudi soir · fractionné avec le coach",
+        summary: week === WEEKS.length - 1 ? "jeudi soir · 3 jours avant le semi : reste en dedans" : "jeudi soir · fractionné avec le coach",
         why: "Le fractionné encadré du club travaille la VMA ; le plan garde les côtes et le seuil pour le trail. Avec ta périostite, si les tibias tirent, dis-le au coach et lève le pied.",
         blocks: [
           { label: "Échauffement du club", detail: "celui du coach", duration: "20′" },

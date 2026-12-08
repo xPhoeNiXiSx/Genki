@@ -2,7 +2,7 @@ import Link from "next/link";
 
 import { parisToday } from "@/lib/dates";
 import { currentWeek, daysToRace, ensureAdjustment, inWeekOrder, listAdjustments, listPlanSessions, withAdjustment, type PlanSession } from "@/lib/plan";
-import { CLUB_TITLE, PLAN_START, RACE, plannedDate } from "@/lib/plan-data";
+import { CLUB_TITLE, PLAN_START, PLAN_WEEKS, RACE, plannedDate } from "@/lib/plan-data";
 import { listWatchDays } from "@/lib/plan-watch";
 import { activeDays, addDays, formOf, mondayOf, weeklyVolume } from "@/lib/stats";
 import { syncIfStale } from "@/lib/sync";
@@ -83,7 +83,7 @@ export default async function TodayPage() {
   const days = daysToRace(today, RACE.date);
   const [, month, dayOfMonth] = today.split("-");
   const headline = started
-    ? `${weekday(today).toUpperCase()} ${Number(dayOfMonth)}/${month} · SEMAINE ${week} / 16`
+    ? `${weekday(today).toUpperCase()} ${Number(dayOfMonth)}/${month} · SEMAINE ${week} / ${PLAN_WEEKS.length}`
     : `${weekday(today).toUpperCase()} ${Number(dayOfMonth)}/${month} · LE PLAN DÉMARRE DANS ${daysToRace(today, PLAN_START)} J`;
 
   return (
