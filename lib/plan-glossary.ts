@@ -1,3 +1,5 @@
+import { ENDURANCE_ACTIVE, FARTLEK_FAST, VMA_KMH, paceAt } from "@/lib/plan-data";
+
 /**
  * Lexique du plan : ce que veulent dire les mots de l'entraînement, et
  * comment se fait chaque exercice de renfo. Une séance affiche les entrées
@@ -11,10 +13,10 @@ type Entry = GlossaryEntry & { match: RegExp };
 const ENTRIES: Entry[] = [
   // --- Allures et formats de course ---------------------------------------
   { term: "Endurance fondamentale (EF)", match: /endurance fondamentale|\bEF\b|footing/i, text: "Allure très facile, où tu peux parler en phrases complètes sans être essoufflé. Pour toi, vers 6:45–7:15 /km. C'est la base de tout le plan : elle doit rester facile, même si ça paraît lent." },
-  { term: "Endurance active", match: /endurance active/i, text: "Un cran au-dessus de l'endurance fondamentale : soutenu mais confortable, la respiration s'accélère sans gêner. Pour toi, vers 6:00–6:15 /km." },
-  { term: "Fartlek", match: /fartlek/i, text: "« Jeu de vitesse » en suédois : au milieu d'un footing, on alterne des passages vite et des passages lents, sans s'arrêter. Le « vite » est soutenu mais contrôlé (tu ne pourrais dire que quelques mots), vers 4:40–4:50 /km pour toi ; le « lent » est un trot très facile pour récupérer." },
-  { term: "VMA", match: /\bVMA\b/, text: "Vitesse maximale aérobie : la vitesse que tu tiens environ 6 min à fond. Estimée pour toi à 14,5 km/h (≈ 4:08 /km). Toutes les allures rapides du plan en découlent." },
-  { term: "Seuil", match: /seuil/i, text: "Allure soutenue que tu pourrais tenir environ une heure en course : respiration forte mais régulière, tu peux encore dire une phrase courte. Pour toi, vers 4:50–5:05 /km (VMA estimée à 14,5 km/h). Ni sprint, ni footing." },
+  { term: "Endurance active", match: /endurance active/i, text: `Un cran au-dessus de l'endurance fondamentale : soutenu mais confortable, la respiration s'accélère sans gêner. Pour toi, vers ${ENDURANCE_ACTIVE} /km.` },
+  { term: "Fartlek", match: /fartlek/i, text: `« Jeu de vitesse » en suédois : au milieu d'un footing, on alterne des passages vite et des passages lents, sans s'arrêter. Le « vite » est soutenu mais contrôlé (tu ne pourrais dire que quelques mots), vers ${FARTLEK_FAST} /km pour toi ; le « lent » est un trot très facile pour récupérer.` },
+  { term: "VMA", match: /\bVMA\b/, text: `Vitesse maximale aérobie : la vitesse que tu tiens environ 6 min à fond. Mesurée pour toi à ${String(VMA_KMH).replace(".", ",")} km/h (≈ ${paceAt(1)} /km) au test du club. Les allures de seuil, de fractionné et d'endurance active en découlent.` },
+  { term: "Seuil", match: /seuil/i, text: `Allure soutenue que tu pourrais tenir environ une heure en course : respiration forte mais régulière, tu peux encore dire une phrase courte. Pour toi, vers ${paceAt(0.86)}–${paceAt(0.81)} /km (80-85 % de ta VMA). Ni sprint, ni footing.` },
   { term: "Côtes", match: /côte/i, text: "Monter une pente en courant : buste droit, petits pas rapides, bras qui poussent. Effort soutenu mais régulier du bas jusqu'en haut. On redescend en trottinant, c'est la récupération. Pas de grande côte ? Un pont, une rampe ou des escaliers font l'affaire." },
   { term: "Descentes travaillées", match: /descentes travaillées|redescendre en foulées/i, text: "Redescendre vite mais relâché : petits pas rapides, buste légèrement en avant, regard 3-4 m devant. On laisse la pente faire le travail, sans freiner sur les talons." },
   { term: "Lignes droites", match: /lignes droites|accélérations/i, text: "Environ 80 m en accélérant progressivement jusqu'à presque sprinter, en restant relâché, puis retour en marchant. Ça réveille la foulée sans fatiguer." },

@@ -1,4 +1,4 @@
-import type { PlanBlock } from "@/lib/plan-data";
+import { FARTLEK_FAST, type PlanBlock } from "@/lib/plan-data";
 
 /**
  * Traduit une séance de course du plan en entraînement structuré au format
@@ -51,9 +51,15 @@ function paceIn(detail: string): Pace | null {
   return null;
 }
 
+/** « 4:05–4:15 » → allure rapide et lente, en s/km. */
+function paceRange(range: string): Pace {
+  const [a, b] = range.split("–").map(toSeconds);
+  return { slow: Math.max(a, b), fast: Math.min(a, b) };
+}
+
 const EASY: Pace = { slow: 435, fast: 405 }; // 7:15–6:45
 const VERY_EASY: Pace = { slow: 465, fast: 435 }; // 7:45–7:15
-const FARTLEK: Pace = { slow: 290, fast: 280 }; // 4:50–4:40, ≈ 85-89 % de la VMA
+const FARTLEK: Pace = paceRange(FARTLEK_FAST); // 85-89 % de la VMA
 
 /** Allure par défaut d'un bloc sans allure écrite. */
 function defaultPace(b: PlanBlock): Pace | null {

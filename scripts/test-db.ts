@@ -677,7 +677,7 @@ async function trainingPlan() {
   const seuil = after.find((x) => x.title === "Seuil" && x.status === "todo")!;
   await query(`update plan_sessions set summary = '3 × 8 min vers 5:45 /km · récup 2 min' where id = $1`, [seuil.id]);
   assert.match((await getPlanSession(seuil.id))!.summary, /5:45/);
-  assert.match((await listPlanSessions()).find((x) => x.id === seuil.id)!.summary, /vers 5:00 \/km/);
+  assert.match((await listPlanSessions()).find((x) => x.id === seuil.id)!.summary, /vers 4:25 \/km/);
   ok("les séances à venir suivent le plan actuel (tibias, allures recalées sur la VMA), les séances faites gardent leur contenu");
 
   const footing = week1.find((x) => x.title === "Footing en endurance")!;
@@ -788,7 +788,7 @@ async function watchWorkouts() {
   const seuil = sessions.find((s) => s.title === "Seuil")!;
   const text = workoutText(seuil.blocks);
   assert.match(text, /^- Échauffement 15m 7:45-7:15\/km Pace/);
-  assert.match(text, /Seuil 3x\n- Effort 8m 5:05-4:55\/km Pace\n- Récup 2m/);
+  assert.match(text, /Seuil 3x\n- Effort 8m 4:30-4:20\/km Pace\n- Récup 2m/);
   assert.match(workoutText(sessions.find((s) => s.title === "Côtes courtes")!.blocks), /Côtes 8x\n- Montée 30s\n- Redescends au trot 2m/);
   ok("une séance de course se traduit en entraînement structuré pour la montre");
 

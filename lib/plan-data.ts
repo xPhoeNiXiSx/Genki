@@ -76,10 +76,11 @@ const EASY_PACE = 415; // ≈ 6:55
 const QUALITY_PACE = 365; // moyenne d'une séance avec échauffement
 
 /**
- * VMA de référence, en km/h : estimée d'après un fractionné court (30/30 à
- * 1'/1') couru à l'aise à 4:20 /km. Les allures de seuil en découlent.
+ * VMA de référence, en km/h : mesurée au test VMA du club, le 10 décembre.
+ * Les allures rapides et l'endurance active en découlent ; l'endurance
+ * fondamentale, elle, reste à la sensation (parler sans être essoufflé).
  */
-export const VMA_KMH = 14.5;
+export const VMA_KMH = 16.5;
 
 /** Allure à un pourcentage de la VMA, arrondie à 5 s : « 4:50 ». */
 export function paceAt(percent: number): string {
@@ -87,10 +88,14 @@ export function paceAt(percent: number): string {
   return `${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, "0")}`;
 }
 
-const SEUIL = paceAt(0.83); // ≈ 5:00
-const SEUIL_LONG = paceAt(0.81); // ≈ 5:05
-const SEUIL_COURT = paceAt(0.86); // ≈ 4:50
-const RAPPEL = paceAt(0.775); // ≈ 5:20
+const SEUIL = paceAt(0.83); // ≈ 4:25
+const SEUIL_LONG = paceAt(0.81); // ≈ 4:30
+const SEUIL_COURT = paceAt(0.86); // ≈ 4:15
+const RAPPEL = paceAt(0.775); // ≈ 4:40
+/** Endurance active : 65 à 70 % de la VMA, un cran au-dessus de l'endurance fondamentale. */
+export const ENDURANCE_ACTIVE = `${paceAt(0.7)}–${paceAt(0.65)}`; // ≈ 5:10–5:35
+/** Partie rapide du fartlek : 85 à 89 % de la VMA. */
+export const FARTLEK_FAST = `${paceAt(0.89)}–${paceAt(0.85)}`; // ≈ 4:05–4:15
 const LONG_PACE = 430; // ≈ 7:10 sur chemins
 
 const minutes = (m: number) => m * 60;
@@ -139,7 +144,7 @@ function footing(kind: FootingKind, m: number, enchainement: boolean): Content {
     case "lignes":
       return { title: "Footing + lignes droites", summary: `${m} min · 6 accélérations à la fin`, why: "Finir par quelques accélérations réveille la foulée sans fatiguer.", blocks: [ef(m - 8), { label: "Lignes droites", detail: "6 × 80 m en accélérant, retour marché", duration: "8′" }] };
     case "progressif":
-      return { title: "Footing progressif", summary: `${m} min · les 10 dernières en endurance active`, why: "Accélérer un peu en fin de sortie apprend à finir bien quand on est fatigué.", blocks: [ef(m - 10), { label: "Endurance active", detail: "vers 6:00–6:15 /km, sans forcer", duration: "10′" }] };
+      return { title: "Footing progressif", summary: `${m} min · les 10 dernières en endurance active`, why: "Accélérer un peu en fin de sortie apprend à finir bien quand on est fatigué.", blocks: [ef(m - 10), { label: "Endurance active", detail: `vers ${ENDURANCE_ACTIVE} /km, sans forcer`, duration: "10′" }] };
     default:
       return {
         title: "Footing en endurance",
@@ -163,7 +168,7 @@ function longRun(kind: LongKind, m: number): Content {
     case "marche":
       return { title: "Sortie longue", summary: `${fm} · côtes en marche active`, why: "En trail, on marche les côtes raides : autant l'apprendre. Marche active, mains sur les cuisses, sans s'arrêter.", blocks: [start, ef(m - 20, "en EF ; chaque côte raide en marche active, mains sur les cuisses"), end] };
     case "actif":
-      return { title: "Sortie longue", summary: `${fm} · dont 3 × 10 min en endurance active`, why: "Quelques passages un cran plus vite au milieu de la sortie : l'allure tient même quand la durée monte.", blocks: [start, ef(m - 65), { label: "Endurance active", detail: "3 × 10 min vers 6:00–6:15 /km, récup 5 min EF", duration: "45′" }, end] };
+      return { title: "Sortie longue", summary: `${fm} · dont 3 × 10 min en endurance active`, why: "Quelques passages un cran plus vite au milieu de la sortie : l'allure tient même quand la durée monte.", blocks: [start, ef(m - 65), { label: "Endurance active", detail: `3 × 10 min vers ${ENDURANCE_ACTIVE} /km, récup 5 min EF`, duration: "45′" }, end] };
     case "ravito":
       return { title: "Sortie longue", summary: `${fm} · test ravitaillement`, why: "Manger en courant s'apprend : teste ce que tu prendras le jour J, pour éviter les surprises.", blocks: [start, ef(m - 20, "6:45–7:15 /km · mange toutes les 40 min, bois toutes les 20"), end] };
     case "sac":
@@ -352,11 +357,11 @@ export function plannedSessions(): PlannedSession[] {
       list.push({
         kind: "course",
         title: "Semi d'Orvault",
-        summary: "21,1 km · endurance active, 6:00–6:15 /km",
+        summary: `21,1 km · endurance active, ${ENDURANCE_ACTIVE} /km`,
         why: "À six jours du trail, le semi est une sortie longue encadrée : on ne le court pas à fond.",
         blocks: [
-          { label: "Départ", detail: "laisse partir les autres, 6:15 /km", duration: "5 km" },
-          { label: "Milieu", detail: "6:00–6:15 /km, en contrôle", duration: "13 km" },
+          { label: "Départ", detail: `laisse partir les autres, ${paceAt(0.63)} /km`, duration: "5 km" },
+          { label: "Milieu", detail: `${ENDURANCE_ACTIVE} /km, en contrôle`, duration: "13 km" },
           { label: "Fin", detail: "tu peux accélérer un peu si tout va bien", duration: "3 km" },
         ],
         targetSeconds: minutes(130),
@@ -417,7 +422,7 @@ export function plannedSessions(): PlannedSession[] {
         why: "Le fractionné encadré du club travaille la VMA ; le plan garde les côtes et le seuil pour le trail. Avec ta périostite, si les tibias tirent, dis-le au coach et lève le pied.",
         blocks: [
           { label: "Échauffement du club", detail: "celui du coach", duration: "20′" },
-          { label: "Séance du coach", detail: "suis les consignes ; vise ≈ 4:05–4:10 /km sur les fractions VMA", duration: "40′" },
+          { label: "Séance du coach", detail: `suis les consignes ; vers ${paceAt(1)}–${paceAt(0.95)} /km sur les fractions VMA`, duration: "40′" },
           { label: "Retour au calme", detail: "trot léger puis étirements", duration: "15′" },
         ],
         targetSeconds: minutes(75),
