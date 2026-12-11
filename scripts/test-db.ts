@@ -31,7 +31,7 @@ import {
   weekProgress,
   withAdjustment,
 } from "../lib/plan";
-import { planKindOf, saveActivities } from "../lib/activities";
+import { planKindOf, removeDuplicateActivities, saveActivities } from "../lib/activities";
 import { fromIntervals, syncIntervals } from "../lib/intervals";
 import { planExerciseLinks } from "../lib/plan-exercises";
 import { getWatchEntry, removeFromWatch, sendToWatch } from "../lib/plan-watch";
@@ -910,6 +910,17 @@ async function statsAndWellness() {
     globalThis.fetch = realFetch;
   }
   ok("la synchro rattrape les sorties plus anciennes que le plan et importe les données santé");
+
+  // Doublons : la même sortie revenue sous un autre identifiant disparaît ;
+  // celle rattachée au plan reste.
+  const twin = fromIntervals({ id: "i9042", name: "Doublon", type: "TrailRun", start_date_local: "2026-12-13T09:30:30", start_date: "2026-12-13T08:30:30Z", moving_time: 4980, distance: 11234 })!;
+  const ride2 = fromIntervals({ id: "i9043", name: "Vélo même heure", type: "Ride", start_date_local: "2026-12-13T09:31:00", start_date: "2026-12-13T08:31:00Z", moving_time: 3600, distance: 30000 })!;
+  await saveActivities([twin, ride2]);
+  assert.equal(await removeDuplicateActivities(), 1);
+  const ids = (await query<{ id: string }>(`select id from activities where id in ('intervals:i42', 'intervals:i9042', 'intervals:i9043')`)).map((r) => r.id).sort();
+  assert.deepEqual(ids, ["intervals:i42", "intervals:i9043"]);
+  assert.equal(await removeDuplicateActivities(), 0);
+  ok("une sortie importée deux fois (historique Garmin) n'est comptée qu'une fois");
 
   // VMA : 10 min d'échauffement à 1,5 m/s, puis 12 × 30/30 à 4 m/s / 2 m/s.
   const time: number[] = [];

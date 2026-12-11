@@ -98,3 +98,26 @@ export async function listActivities(since: string): Promise<ActivityRow[]> {
     planTitle: r.plan_title,
   }));
 }
+
+/**
+ * Supprime les doublons : une même sortie importée deux fois sous deux
+ * identifiants (par exemple après un import d'historique Garmin dans
+ * intervals.icu). Deux activités du même type parties à moins de 2 minutes
+ * d'écart sont la même sortie ; on garde celle rattachée à une séance du
+ * plan, sinon la plus ancienne importée. Renvoie le nombre supprimé.
+ */
+export async function removeDuplicateActivities(): Promise<number> {
+  const rows = await query<{ id: string }>(
+    `delete from activities d
+      using activities k
+      where d.id <> k.id
+        and d.sport_type = k.sport_type
+        and abs(extract(epoch from d.start_date - k.start_date)) < 120
+        and not exists (select 1 from plan_sessions p where p.activity_id = d.id)
+        and (exists (select 1 from plan_sessions p where p.activity_id = k.id)
+             or k.imported_at < d.imported_at
+             or (k.imported_at = d.imported_at and k.id < d.id))
+      returning d.id`,
+  );
+  return new Set(rows.map((r) => r.id)).size;
+}

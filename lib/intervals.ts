@@ -1,5 +1,5 @@
 import type { Activity } from "@/lib/activities";
-import { saveActivities } from "@/lib/activities";
+import { removeDuplicateActivities, saveActivities } from "@/lib/activities";
 import { query } from "@/lib/db";
 import { bestSpeeds, runsToAnalyse, saveBestSpeeds } from "@/lib/vma";
 import { fromIntervalsWellness, saveWellness, saveWellnessReport, type IntervalsWellness, type WellnessDay } from "@/lib/wellness";
@@ -149,6 +149,8 @@ export async function syncIntervals(since: string): Promise<SyncResult> {
   const list = ((await response.json()) as IntervalsActivity[]).map(fromIntervals).filter((a): a is Activity => a !== null);
 
   const fresh = await saveActivities(list);
+  // Un import d'historique dans intervals.icu peut créer des doublons.
+  await removeDuplicateActivities();
 
   // Vitesse seconde par seconde des courses récentes, pour estimer la VMA.
   // Quelques-unes par synchro : les suivantes viendront aux prochaines.
