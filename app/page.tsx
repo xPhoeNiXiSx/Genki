@@ -4,7 +4,8 @@ import { parisToday } from "@/lib/dates";
 import { currentWeek, daysToRace, ensureAdjustment, garminRunsFor, inWeekOrder, listAdjustments, listPlanSessions, withAdjustment, type PlanSession } from "@/lib/plan";
 import { CLUB_TITLE, PLAN_START, PLAN_WEEKS, RACE, plannedDate } from "@/lib/plan-data";
 import { listWatchDays } from "@/lib/plan-watch";
-import { activeDays, addDays, formOf, mondayOf, weeklyVolume } from "@/lib/stats";
+import { activeDays, addDays, formOf, mondayOf } from "@/lib/stats";
+import { weekVolume } from "@/lib/volume";
 import { syncIfStale } from "@/lib/sync";
 import { listWellness } from "@/lib/wellness";
 
@@ -42,10 +43,10 @@ export default async function TodayPage() {
   const adjustment = started ? await ensureAdjustment(week, sessions) : (await listAdjustments()).get(week);
   const adjusted = (s: PlanSession) => withAdjustment(s, s.week === week ? adjustment?.factor : undefined);
   const monday = mondayOf(today);
-  const [watch, active, [volume], wellness] = await Promise.all([
+  const [watch, active, volume, wellness] = await Promise.all([
     listWatchDays(),
     activeDays(monday, addDays(monday, 6)),
-    weeklyVolume(today, 1),
+    weekVolume(today),
     listWellness(addDays(today, -14), today),
   ]);
 
@@ -63,10 +64,7 @@ export default async function TodayPage() {
   const sessionWatch = session ? watch.get(session.id) : undefined;
   const garmin = session ? await garminRunsFor(session) : [];
   const planOver = started && !session && !doneToday && !next;
-  // Km prévus cette semaine : la somme des séances de course, ajustement compris.
-  const plannedKm = started && PLAN_WEEKS[week - 1].monday === monday
-    ? Math.round(sessions.filter((s) => s.week === week && s.kind === "course").map(adjusted).reduce((sum, s) => sum + (s.targetMeters ?? 0), 0) / 1000)
-    : volume.plannedKm;
+  const plannedKm = volume.plannedKm;
 
   const doneDays = new Set(sessions.filter((s) => s.status === "done" && s.doneAt).map((s) => parisDay(s.doneAt!)));
   const plannedDays = new Map<string, string>();

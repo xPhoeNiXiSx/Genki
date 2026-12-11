@@ -4,6 +4,7 @@ import { parisToday } from "@/lib/dates";
 import { currentWeek, daysToRace, ensureAdjustment, inWeekOrder, listAdjustments, listPlanSessions, weekProgress, withAdjustment, type PlanSession } from "@/lib/plan";
 import { PHASES, PLAN_WEEKS, RACE, WEEKDAYS_FR, plannedDate } from "@/lib/plan-data";
 import { syncIfStale } from "@/lib/sync";
+import { weekVolume } from "@/lib/volume";
 
 import { databaseBlocker } from "../db-screens";
 import { Icon } from "../ui/icons";
@@ -28,9 +29,10 @@ export default async function PlanPage({ searchParams }: { searchParams: Promise
   // L'ajustement de la semaine en cours se décide à la première visite.
   const adjustment = week === now ? await ensureAdjustment(now, sessions) : (await listAdjustments()).get(week);
   const list = inWeekOrder(sessions.filter((s) => s.week === week)).map((s) => withAdjustment(s, adjustment?.factor));
-  const kmDone = Math.round(info.metersDone / 100) / 10;
-  // Km prévus : la somme des séances de course de la semaine, ajustement compris.
-  const kmPlanned = Math.round(list.filter((s) => s.kind === "course").reduce((sum, s) => sum + (s.targetMeters ?? 0), 0) / 1000);
+  // Le même volume que sur l'accueil et les stats.
+  const volume = await weekVolume(info.monday);
+  const kmDone = volume.km;
+  const kmPlanned = volume.plannedKm;
   const days = daysToRace(today, RACE.date);
   const sunday = new Date(`${info.monday}T12:00:00Z`);
   sunday.setUTCDate(sunday.getUTCDate() + 6);

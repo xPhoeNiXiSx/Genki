@@ -50,12 +50,10 @@ export async function weeklyVolume(today: string, count = 8): Promise<WeekVolume
 
 export type PaceGroup = { name: string; runs: number; secondsPerKm: number | null; avgHr: number | null; longestKm: number | null };
 
-const EASY_TITLES = new Set(["Footing en endurance", "Footing tranquille", "Footing + lignes droites"]);
-
 /**
  * Allures des 4 dernières semaines, par type de sortie. Une sortie liée au
- * plan prend le type de sa séance ; sinon, plus d'1 h 15 compte comme
- * sortie longue, le reste comme endurance.
+ * plan prend le type de sa séance (tout footing compte en endurance) ;
+ * sinon, plus d'1 h 15 compte comme sortie longue, le reste comme endurance.
  */
 export async function paceGroups(today: string): Promise<PaceGroup[]> {
   const rows = await query<{ moving_seconds: number; distance_meters: number; avg_hr: number | null; title: string | null }>(
@@ -67,8 +65,10 @@ export async function paceGroups(today: string): Promise<PaceGroup[]> {
   );
   const groups = { easy: [] as typeof rows, long: [] as typeof rows, quality: [] as typeof rows };
   for (const r of rows) {
+    // Sortie longue ; footings (toutes leurs variantes) ; le reste du plan
+    // (séance de qualité, club, semi, course) en « fractions & côtes ».
     if (r.title === "Sortie longue" || (!r.title && r.moving_seconds >= 75 * 60)) groups.long.push(r);
-    else if (!r.title || EASY_TITLES.has(r.title)) groups.easy.push(r);
+    else if (!r.title || r.title.startsWith("Footing")) groups.easy.push(r);
     else groups.quality.push(r);
   }
   const summary = (name: string, list: typeof rows): PaceGroup => {

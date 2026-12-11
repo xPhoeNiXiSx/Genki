@@ -36,6 +36,7 @@ import { fromIntervals, syncIntervals } from "../lib/intervals";
 import { planExerciseLinks } from "../lib/plan-exercises";
 import { getWatchEntry, removeFromWatch, sendToWatch } from "../lib/plan-watch";
 import { workoutText } from "../lib/watch";
+import { weekVolumes } from "../lib/volume";
 import { activeDays, formOf, freshnessText, mondayOf, paceGroups, planTotals, recoveryOf, weeklyVolume } from "../lib/stats";
 import { fromIntervalsWellness, listWellness, saveWellness } from "../lib/wellness";
 import { bodySignals } from "../lib/plan";
@@ -848,6 +849,19 @@ async function statsAndWellness() {
   assert.deepEqual([totals.km, totals.climb, totals.total], [11.2, 96, plannedSessions().length]);
   const active = await activeDays("2026-12-07", "2026-12-13");
   assert.ok(active.has("2026-12-13") && active.has("2026-12-09") && !active.has("2026-12-08"));
+  // Le volume est le même partout : km Garmin de la semaine, km prévus = séances du plan (ajustement compris).
+  const [volume1] = await weekVolumes("2026-12-13", 1);
+  const plan1 = (await listPlanSessions()).filter((x) => x.week === 1 && x.kind === "course");
+  const adj1 = (await listAdjustments()).get(1)?.factor;
+  assert.equal(volume1.km, 11.2);
+  assert.equal(volume1.plannedKm, Math.round(plan1.map((x) => withAdjustment(x, adj1)).reduce((sum, x) => sum + (x.targetMeters ?? 0), 0) / 1000));
+  // Sans course Garmin, ce sont les km saisis en validant les séances.
+  const [volume2] = await weekVolumes("2026-12-20", 1);
+  assert.equal(volume2.km, 0);
+  const footing2 = (await listPlanSessions()).find((x) => x.week === 2 && x.position === 0)!;
+  await completePlanSession(footing2.id, { actualSeconds: 2700, actualMeters: 6800, actualClimb: null, feeling: 4, note: null });
+  assert.equal((await weekVolumes("2026-12-20", 1))[0].km, 6.8);
+  await setPlanStatus(footing2.id, "todo");
   ok("les stats rangent les km par semaine face au plan et les allures par type de sortie");
 
   assert.equal(fromIntervalsWellness({ id: "pas une date" }), null);

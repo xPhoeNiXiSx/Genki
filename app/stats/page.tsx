@@ -2,7 +2,8 @@ import Link from "next/link";
 
 import { parisToday } from "@/lib/dates";
 import { getIntervalsConnection } from "@/lib/intervals";
-import { addDays, formOf, freshnessText, paceGroups, paceLabel, planTotals, recoveryOf, weeklyVolume } from "@/lib/stats";
+import { addDays, formOf, freshnessText, paceGroups, paceLabel, planTotals, recoveryOf } from "@/lib/stats";
+import { weekVolumes } from "@/lib/volume";
 import { syncIfStale } from "@/lib/sync";
 import { listWellness } from "@/lib/wellness";
 import { VMA_KMH, VMA_SOURCE } from "@/lib/plan-data";
@@ -34,7 +35,7 @@ export default async function StatsPage() {
   await syncIfStale(today);
   const [connection, weeks, paces, totals, wellness, vma] = await Promise.all([
     getIntervalsConnection(),
-    weeklyVolume(today),
+    weekVolumes(today),
     paceGroups(today),
     planTotals(),
     listWellness(addDays(today, -30), today),
