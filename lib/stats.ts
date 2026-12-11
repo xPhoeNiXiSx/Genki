@@ -1,6 +1,6 @@
 import { query } from "@/lib/db";
 import { RUN_TYPES } from "@/lib/activities";
-import { PLAN_START, PLAN_WEEKS } from "@/lib/plan-data";
+import { PLAN_START, PLAN_WEEKS, plannedDate } from "@/lib/plan-data";
 import type { WellnessDay } from "@/lib/wellness";
 
 /**
@@ -20,20 +20,50 @@ export function mondayOf(iso: string): string {
   return addDays(iso, -((day + 6) % 7));
 }
 
+export type CountedRun = { day: string; meters: number; climb: number; seconds: number };
+
+/**
+ * Les courses qui comptent dans les totaux, entre deux dates (heure de
+ * Paris) : chaque course Garmin, avec les valeurs de sa séance si elle a été
+ * validée avec (tu as pu les corriger : D+, distance…), plus chaque séance de
+ * course validée à la main sans sortie Garmin. Une séance à la main n'est
+ * pas ajoutée si une course Garmin non rattachée existe à un jour près : ce
+ * serait la même sortie comptée deux fois.
+ */
+export async function countedRuns(from: string, to: string): Promise<CountedRun[]> {
+  const [garmin, manual] = await Promise.all([
+    query<{ day: string; meters: number; climb: number; seconds: number; linked: boolean }>(
+      `select to_char((a.start_date at time zone 'Europe/Paris')::date, 'YYYY-MM-DD') as day,
+              coalesce(p.actual_meters, a.distance_meters) as meters, coalesce(p.actual_climb, a.climb_meters) as climb,
+              coalesce(p.actual_seconds, a.moving_seconds) as seconds, p.id is not null as linked
+         from activities a left join plan_sessions p on p.activity_id = a.id and p.status = 'done'
+        where a.sport_type = any($1::text[]) and (a.start_date at time zone 'Europe/Paris')::date between $2 and $3`,
+      [RUNS, from, to],
+    ),
+    query<{ week: number; position: number; title: string; kind: string; actual_meters: number | null; actual_climb: number | null; actual_seconds: number | null }>(
+      `select week, position, title, kind, actual_meters, actual_climb, actual_seconds
+         from plan_sessions where kind = 'course' and status = 'done' and activity_id is null`,
+    ),
+  ]);
+  const loose = new Set(garmin.filter((r) => !r.linked).map((r) => r.day));
+  const runs: CountedRun[] = garmin.map((r) => ({ day: r.day, meters: Number(r.meters) || 0, climb: Number(r.climb) || 0, seconds: Number(r.seconds) || 0 }));
+  for (const s of manual) {
+    const day = plannedDate({ week: s.week, position: s.position, title: s.title, kind: "course" });
+    if (day < from || day > to) continue;
+    if ([addDays(day, -1), day, addDays(day, 1)].some((d) => loose.has(d))) continue;
+    runs.push({ day, meters: s.actual_meters ?? 0, climb: s.actual_climb ?? 0, seconds: s.actual_seconds ?? 0 });
+  }
+  return runs;
+}
+
 export type WeekVolume = { monday: string; label: string; km: number; plannedKm: number; current: boolean };
 
 /** Km courus par semaine (lundi → dimanche), et km prévus quand la semaine est dans le plan. */
 export async function weeklyVolume(today: string, count = 8): Promise<WeekVolume[]> {
   const current = mondayOf(today);
   const first = addDays(current, -7 * (count - 1));
-  const rows = await query<{ monday: string; meters: string | number }>(
-    `select to_char(date_trunc('week', start_date at time zone 'Europe/Paris'), 'YYYY-MM-DD') as monday, sum(distance_meters) as meters
-       from activities
-      where sport_type = any($1::text[]) and (start_date at time zone 'Europe/Paris')::date between $2 and $3
-      group by 1`,
-    [RUNS, first, addDays(current, 6)],
-  );
-  const byMonday = new Map(rows.map((r) => [r.monday, Number(r.meters)]));
+  const byMonday = new Map<string, number>();
+  for (const r of await countedRuns(first, addDays(current, 6))) byMonday.set(mondayOf(r.day), (byMonday.get(mondayOf(r.day)) ?? 0) + r.meters);
   return Array.from({ length: count }, (_, i) => {
     const monday = addDays(first, 7 * i);
     const week = PLAN_WEEKS.find((w) => w.monday === monday);
@@ -89,22 +119,19 @@ export async function paceGroups(today: string): Promise<PaceGroup[]> {
 
 export type PlanTotals = { km: number; climb: number; seconds: number; done: number; total: number };
 
-/** Ce qui a été couru depuis le début du plan, et les séances cochées. */
+/** Ce qui a été couru depuis le début du plan (mêmes règles que le volume), et les séances cochées. */
 export async function planTotals(): Promise<PlanTotals> {
   const [runs, sessions] = await Promise.all([
-    query<{ meters: string | number | null; climb: string | number | null; seconds: string | number | null }>(
-      `select sum(distance_meters) as meters, sum(climb_meters) as climb, sum(moving_seconds) as seconds
-         from activities where sport_type = any($1::text[]) and (start_date at time zone 'Europe/Paris')::date >= $2`,
-      [RUNS, PLAN_START],
-    ),
+    countedRuns(PLAN_START, "2999-12-31"),
     query<{ done: string | number; total: string | number }>(
       `select count(*) filter (where status = 'done') as done, count(*) as total from plan_sessions`,
     ),
   ]);
+  const sum = (key: "meters" | "climb" | "seconds") => runs.reduce((total, r) => total + r[key], 0);
   return {
-    km: Math.round(Number(runs[0]?.meters ?? 0) / 100) / 10,
-    climb: Math.round(Number(runs[0]?.climb ?? 0)),
-    seconds: Number(runs[0]?.seconds ?? 0),
+    km: Math.round(sum("meters") / 100) / 10,
+    climb: Math.round(sum("climb")),
+    seconds: sum("seconds"),
     done: Number(sessions[0]?.done ?? 0),
     total: Number(sessions[0]?.total ?? 0),
   };

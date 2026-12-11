@@ -847,6 +847,16 @@ async function statsAndWellness() {
   assert.equal(paces[1].longestKm, 11.2);
   const totals = await planTotals();
   assert.deepEqual([totals.km, totals.climb, totals.total], [11.2, 96, plannedSessions().length]);
+  // Ce que tu saisis en validant passe avant Garmin : D+ corrigé sur la séance rattachée.
+  const longLinked = (await listPlanSessions()).find((x) => x.activityId === "intervals:i42")!;
+  await query(`update plan_sessions set actual_climb = 150 where id = $1`, [longLinked.id]);
+  assert.equal((await planTotals()).climb, 150);
+  // Une séance validée à la main sans sortie Garmin compte aussi, une seule fois.
+  const tuesday = (await listPlanSessions()).find((x) => x.week === 1 && x.position === 2)!;
+  await completePlanSession(tuesday.id, { actualSeconds: 3000, actualMeters: 8000, actualClimb: 120, feeling: 3, note: null });
+  assert.deepEqual([(await planTotals()).km, (await planTotals()).climb], [19.2, 270]);
+  await setPlanStatus(tuesday.id, "todo");
+  await query(`update plan_sessions set actual_climb = 96 where id = $1`, [longLinked.id]);
   const active = await activeDays("2026-12-07", "2026-12-13");
   assert.ok(active.has("2026-12-13") && active.has("2026-12-09") && !active.has("2026-12-08"));
   // Le volume est le même partout : km Garmin de la semaine, km prévus = séances du plan (ajustement compris).
