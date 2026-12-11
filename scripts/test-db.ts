@@ -38,7 +38,7 @@ import { getWatchEntry, removeFromWatch, sendToWatch } from "../lib/plan-watch";
 import { workoutText } from "../lib/watch";
 import { weekVolumes } from "../lib/volume";
 import { activeDays, formOf, freshnessText, mondayOf, paceGroups, planTotals, recoveryOf, weeklyVolume } from "../lib/stats";
-import { fromIntervalsWellness, listWellness, saveWellness } from "../lib/wellness";
+import { fromIntervalsWellness, getWellnessReport, listWellness, saveWellness } from "../lib/wellness";
 import { bodySignals } from "../lib/plan";
 import { bestSpeeds, estimateVma, runsToAnalyse, saveBestSpeeds, vmaFromRuns } from "../lib/vma";
 import { glossaryFor } from "../lib/plan-glossary";
@@ -904,6 +904,8 @@ async function statsAndWellness() {
     assert.ok(urls.some((u) => /\/activity\/i42\/streams\.json\?types=time,velocity_smooth/.test(u)));
     assert.deepEqual((await query<{ best_speeds: unknown }>(`select best_speeds from activities where id = 'intervals:i42'`))[0].best_speeds, {});
     assert.equal((await listWellness("2026-12-14", "2026-12-14"))[0]?.restingHr, 50);
+    const report = await getWellnessReport();
+    assert.deepEqual([report?.status, report?.days, report?.fields], [200, 1, ["atl", "ctl", "restingHR"]]);
   } finally {
     globalThis.fetch = realFetch;
   }

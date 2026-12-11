@@ -5,7 +5,7 @@ import { getIntervalsConnection } from "@/lib/intervals";
 import { addDays, formOf, freshnessText, paceGroups, paceLabel, planTotals, recoveryOf } from "@/lib/stats";
 import { weekVolumes } from "@/lib/volume";
 import { syncIfStale } from "@/lib/sync";
-import { listWellness } from "@/lib/wellness";
+import { getWellnessReport, listWellness, type WellnessReport } from "@/lib/wellness";
 import { VMA_KMH, VMA_SOURCE } from "@/lib/plan-data";
 import { vmaFromRuns } from "@/lib/vma";
 
@@ -25,6 +25,19 @@ function since(date: Date): string {
   return `le ${new Intl.DateTimeFormat("fr-FR", { timeZone: "Europe/Paris", day: "numeric", month: "short" }).format(date)}`;
 }
 
+/** Ce que la dernière synchro a reçu d'intervals.icu en données santé, en clair. */
+function wellnessDiagnosis(report: WellnessReport | null): string {
+  if (!report) return "Pas encore de synchro des données santé : lance « Synchroniser » dans Mon compte.";
+  const when = report.at ? ` (${since(new Date(report.at))})` : "";
+  if (report.status !== 200) return `Dernière synchro${when} : intervals.icu n'a pas renvoyé les données santé (${report.status || "pas de réponse"}). Relance une synchro.`;
+  const garmin = ["restingHR", "hrv", "sleepSecs", "sleepScore", "vo2max"].filter((f) => report.fields.includes(f));
+  if (report.days === 0) return `Dernière synchro${when} : intervals.icu ne renvoie aucun jour de données santé.`;
+  if (garmin.length === 0) {
+    return `Dernière synchro${when} : ${report.days} jours reçus, mais sans sommeil, FC au repos ni VFC${report.fields.length ? ` (champs reçus : ${report.fields.join(", ")})` : ""}. Garmin n'envoie donc pas encore ces données à intervals.icu : vérifie l'option et l'autorisation santé côté Garmin, ou attends la prochaine nuit avec la montre.`;
+  }
+  return `Dernière synchro${when} : données reçues (${garmin.join(", ")}). Elles apparaîtront à la prochaine ouverture.`;
+}
+
 const kmLabel = (km: number) => String(km).replace(".", ",");
 
 export default async function StatsPage() {
@@ -33,13 +46,14 @@ export default async function StatsPage() {
 
   const today = parisToday();
   await syncIfStale(today);
-  const [connection, weeks, paces, totals, wellness, vma] = await Promise.all([
+  const [connection, weeks, paces, totals, wellness, vma, report] = await Promise.all([
     getIntervalsConnection(),
     weekVolumes(today),
     paceGroups(today),
     planTotals(),
     listWellness(addDays(today, -30), today),
     vmaFromRuns(today),
+    getWellnessReport(),
   ]);
   const form = formOf(wellness);
   const recovery = recoveryOf(wellness);
@@ -167,7 +181,9 @@ export default async function StatsPage() {
         ))}
       </div>
       {noRecovery && connection ? (
-        <p className="muted" style={{ margin: "8px 0 0", fontSize: 12, lineHeight: 1.45 }}>Rien reçu de la montre : dans intervals.icu, Settings → Garmin, active l&apos;import des données santé (wellness).</p>
+        <p className="muted" style={{ margin: "8px 0 0", fontSize: 12, lineHeight: 1.45 }}>
+          {wellnessDiagnosis(report)}
+        </p>
       ) : null}
 
       <span className="label muted" style={SECTION}>Depuis le début du plan</span>

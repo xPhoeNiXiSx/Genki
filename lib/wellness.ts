@@ -73,3 +73,22 @@ export async function listWellness(since: string, until: string): Promise<Wellne
   const n = (v: string | number | null) => (v === null ? null : Number(v));
   return rows.map((r) => ({ day: r.day, ctl: n(r.ctl), atl: n(r.atl), restingHr: r.resting_hr, hrv: n(r.hrv), sleepSecs: r.sleep_secs, vo2max: n(r.vo2max) }));
 }
+
+/** Compte rendu de la dernière récupération des données santé. */
+export type WellnessReport = { status: number; days: number; fields: string[]; at?: string };
+
+export async function saveWellnessReport(report: WellnessReport): Promise<void> {
+  await query(
+    `insert into plan_meta (key, value) values ('wellness_sync', $1) on conflict (key) do update set value = excluded.value`,
+    [JSON.stringify({ ...report, at: new Date().toISOString() })],
+  );
+}
+
+export async function getWellnessReport(): Promise<WellnessReport | null> {
+  const rows = await query<{ value: string }>(`select value from plan_meta where key = 'wellness_sync'`);
+  try {
+    return rows[0] ? (JSON.parse(rows[0].value) as WellnessReport) : null;
+  } catch {
+    return null;
+  }
+}

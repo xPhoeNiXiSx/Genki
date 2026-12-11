@@ -2,7 +2,7 @@ import type { Activity } from "@/lib/activities";
 import { saveActivities } from "@/lib/activities";
 import { query } from "@/lib/db";
 import { bestSpeeds, runsToAnalyse, saveBestSpeeds } from "@/lib/vma";
-import { fromIntervalsWellness, saveWellness, type IntervalsWellness, type WellnessDay } from "@/lib/wellness";
+import { fromIntervalsWellness, saveWellness, saveWellnessReport, type IntervalsWellness, type WellnessDay } from "@/lib/wellness";
 
 /**
  * intervals.icu : site d'entraînement gratuit, relié directement à Garmin
@@ -168,14 +168,24 @@ export async function syncIntervals(since: string): Promise<SyncResult> {
   }
 
   // Les données santé sont un plus : une erreur ici n'empêche pas la synchro.
+  // On garde un compte rendu (jours reçus, champs remplis) pour comprendre,
+  // depuis la page Stats, ce qui arrive ou non de la montre.
   try {
     const wellness = await fetch(`${base}/wellness?oldest=${addDays(newest, -61)}&newest=${newest}`, { headers, cache: "no-store" });
     if (wellness.ok) {
-      const days = ((await wellness.json()) as IntervalsWellness[]).map(fromIntervalsWellness).filter((d): d is WellnessDay => d !== null);
-      await saveWellness(days);
+      const raw = (await wellness.json()) as IntervalsWellness[];
+      const list = Array.isArray(raw) ? raw : [];
+      await saveWellness(list.map(fromIntervalsWellness).filter((d): d is WellnessDay => d !== null));
+      const filled = new Set<string>();
+      for (const day of list) {
+        for (const [key, value] of Object.entries(day ?? {})) if (key !== "id" && value !== null && value !== undefined && value !== 0) filled.add(key);
+      }
+      await saveWellnessReport({ status: 200, days: list.length, fields: [...filled].sort().slice(0, 40) });
+    } else {
+      await saveWellnessReport({ status: wellness.status, days: 0, fields: [] });
     }
   } catch {
-    // On réessaiera à la prochaine synchro.
+    await saveWellnessReport({ status: 0, days: 0, fields: [] }).catch(() => undefined);
   }
 
   await query(`update integrations set last_sync_at = now() where provider = 'intervals'`);
