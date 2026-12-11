@@ -95,7 +95,23 @@ export type IntervalsActivity = {
   distance?: number | null;
   total_elevation_gain?: number | null;
   average_heartrate?: number | null;
+  /** Les autres champs (dont des D+ sous d'autres noms selon la source). */
+  [key: string]: unknown;
 };
+
+/**
+ * D+ d'une activité. intervals.icu recalcule l'altitude et range parfois le
+ * D+ mesuré par la montre sous un autre champ : on prend le plus grand des
+ * champs de dénivelé positif renvoyés.
+ */
+export function elevationGain(a: IntervalsActivity): number {
+  let best = 0;
+  for (const [key, value] of Object.entries(a)) {
+    if (!/elevation_gain|elevationgain|ascent/i.test(key) || /loss|descent/i.test(key)) continue;
+    if (typeof value === "number" && Number.isFinite(value) && value > best && value < 20000) best = value;
+  }
+  return Math.round(best);
+}
 
 /**
  * Traduit une activité d'intervals.icu. Celles venues de Strava n'y sont
@@ -114,7 +130,7 @@ export function fromIntervals(a: IntervalsActivity): Activity | null {
     movingSeconds: Math.max(0, Math.round(a.moving_time ?? 0)),
     elapsedSeconds: Math.max(0, Math.round(a.elapsed_time ?? 0)),
     distanceMeters: Math.max(0, Math.round(a.distance ?? 0)),
-    climbMeters: Math.max(0, Math.round(a.total_elevation_gain ?? 0)),
+    climbMeters: elevationGain(a),
     avgHr: typeof a.average_heartrate === "number" && a.average_heartrate > 0 ? Math.round(a.average_heartrate) : null,
   };
 }
@@ -139,7 +155,10 @@ export async function syncIntervals(since: string): Promise<SyncResult> {
 
   // Deux jours de marge rattrapent une sortie arrivée en retard de la montre.
   // Tant que rien n'est importé avant `since`, on repart de `since`.
-  const covered = conn.oldest !== null && conn.oldest <= addDays(since, 7);
+  // Une fois, on réimporte toute la fenêtre pour corriger le D+ des sorties
+  // déjà importées (il était lu dans un seul champ d'intervals.icu).
+  const refreshed = (await query<{ value: string }>(`select value from plan_meta where key = 'activities_refresh'`))[0]?.value === "elevation-v1";
+  const covered = refreshed && conn.oldest !== null && conn.oldest <= addDays(since, 7);
   const last = conn.last_sync_at && covered ? new Date(new Date(conn.last_sync_at).getTime() - 2 * 86_400_000).toISOString().slice(0, 10) : since;
   const oldest = last > since ? last : since;
   const newest = new Date(Date.now() + 86_400_000).toISOString().slice(0, 10);
@@ -149,6 +168,9 @@ export async function syncIntervals(since: string): Promise<SyncResult> {
   const list = ((await response.json()) as IntervalsActivity[]).map(fromIntervals).filter((a): a is Activity => a !== null);
 
   const fresh = await saveActivities(list);
+  if (!refreshed) {
+    await query(`insert into plan_meta (key, value) values ('activities_refresh', 'elevation-v1') on conflict (key) do update set value = excluded.value`);
+  }
   // Un import d'historique dans intervals.icu peut créer des doublons.
   await removeDuplicateActivities();
 

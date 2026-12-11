@@ -30,7 +30,8 @@ export function planKindOf(sportType: string): "course" | "renfo" | null {
 
 /**
  * Enregistre des activités ; renvoie celles qui sont nouvelles. Une activité
- * déjà connue reçoit seulement sa fréquence cardiaque si elle manquait.
+ * déjà connue reçoit sa fréquence cardiaque si elle manquait, et le plus
+ * grand D+ connu.
  */
 export async function saveActivities(list: Activity[]): Promise<Activity[]> {
   if (list.length === 0) return [];
@@ -39,7 +40,8 @@ export async function saveActivities(list: Activity[]): Promise<Activity[]> {
      select a.id, a.source, a.name, a.sport_type, a.start_date, a.moving_seconds, a.elapsed_seconds, a.distance_meters, a.climb_meters, a.avg_hr
        from json_to_recordset($1::json) as a(id text, source text, name text, sport_type text, start_date timestamptz,
             moving_seconds integer, elapsed_seconds integer, distance_meters integer, climb_meters integer, avg_hr smallint)
-     on conflict (id) do update set avg_hr = coalesce(activities.avg_hr, excluded.avg_hr)
+     on conflict (id) do update set avg_hr = coalesce(activities.avg_hr, excluded.avg_hr),
+            climb_meters = greatest(activities.climb_meters, excluded.climb_meters)
      returning id, (xmax = 0) as inserted`,
     [
       JSON.stringify(

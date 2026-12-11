@@ -32,7 +32,7 @@ import {
   withAdjustment,
 } from "../lib/plan";
 import { planKindOf, removeDuplicateActivities, saveActivities } from "../lib/activities";
-import { fromIntervals, syncIntervals } from "../lib/intervals";
+import { elevationGain, fromIntervals, syncIntervals } from "../lib/intervals";
 import { planExerciseLinks } from "../lib/plan-exercises";
 import { getWatchEntry, removeFromWatch, sendToWatch } from "../lib/plan-watch";
 import { workoutText } from "../lib/watch";
@@ -931,6 +931,14 @@ async function statsAndWellness() {
   assert.deepEqual(ids, ["intervals:i42", "intervals:i9043"]);
   assert.equal(await removeDuplicateActivities(), 0);
   ok("une sortie importée deux fois (historique Garmin) n'est comptée qu'une fois");
+
+  // D+ : le plus grand des champs de dénivelé positif (celui de la montre), et une sortie déjà importée est corrigée.
+  assert.equal(elevationGain({ id: "x", total_elevation_gain: 40, icu_elevation_gain: 84, total_elevation_loss: 300 }), 84);
+  const climbFix = fromIntervals({ id: "i9043", name: "Vélo même heure", type: "Ride", start_date_local: "2026-12-13T09:31:00", start_date: "2026-12-13T08:31:00Z", moving_time: 3600, distance: 30000, total_elevation_gain: 40, icu_elevation_gain: 84 })!;
+  assert.equal(climbFix.climbMeters, 84);
+  await saveActivities([climbFix]);
+  assert.equal((await query<{ climb_meters: number }>(`select climb_meters from activities where id = 'intervals:i9043'`))[0].climb_meters, 84);
+  ok("le D+ de la montre est récupéré, y compris pour une sortie déjà importée");
 
   // VMA : 10 min d'échauffement à 1,5 m/s, puis 12 × 30/30 à 4 m/s / 2 m/s.
   const time: number[] = [];
