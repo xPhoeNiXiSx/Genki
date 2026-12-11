@@ -81,6 +81,8 @@ const QUALITY_PACE = 365; // moyenne d'une séance avec échauffement
  * fondamentale, elle, reste à la sensation (parler sans être essoufflé).
  */
 export const VMA_KMH = 16.5;
+/** D'où vient la VMA de référence, tel qu'affiché. */
+export const VMA_SOURCE = "mesurée au test VMA du club le 10 déc.";
 
 /** Allure à un pourcentage de la VMA, arrondie à 5 s : « 4:50 ». */
 export function paceAt(percent: number): string {
