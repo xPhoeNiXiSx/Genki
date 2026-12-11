@@ -115,12 +115,12 @@ export async function ensurePlan(): Promise<void> {
   // leur historique.
   await query(
     `update plan_sessions p
-        set blocks = s.blocks, summary = s.summary, why = s.why, target_seconds = s.target_seconds,
+        set title = s.title, blocks = s.blocks, summary = s.summary, why = s.why, target_seconds = s.target_seconds,
             target_meters = s.target_meters, target_climb = s.target_climb
-       from json_to_recordset($1::json) as s(week smallint, position smallint, kind text, summary text, why text, blocks jsonb,
+       from json_to_recordset($1::json) as s(week smallint, position smallint, kind text, title text, summary text, why text, blocks jsonb,
             target_seconds integer, target_meters integer, target_climb integer)
       where p.week = s.week and p.position = s.position and p.kind = s.kind and p.status <> 'done'
-        and (p.blocks <> s.blocks or p.summary <> s.summary or p.why <> s.why or p.target_seconds <> s.target_seconds
+        and (p.title <> s.title or p.blocks <> s.blocks or p.summary <> s.summary or p.why <> s.why or p.target_seconds <> s.target_seconds
              or p.target_meters is distinct from s.target_meters or p.target_climb is distinct from s.target_climb)`,
     payload,
   );

@@ -675,9 +675,11 @@ async function trainingPlan() {
   assert.ok(after.find((x) => x.id === todoRenfo.id)!.blocks.some((b) => b.group === "tibias"));
   assert.equal(after.find((x) => x.id === doneRenfo.id)!.blocks[0].label, "Ancien");
   const seuil = after.find((x) => x.title === "Seuil" && x.status === "todo")!;
-  await query(`update plan_sessions set summary = '3 × 8 min vers 5:45 /km · récup 2 min' where id = $1`, [seuil.id]);
+  await query(`update plan_sessions set title = 'Ancien titre', summary = '3 × 8 min vers 5:45 /km · récup 2 min' where id = $1`, [seuil.id]);
   assert.match((await getPlanSession(seuil.id))!.summary, /5:45/);
-  assert.match((await listPlanSessions()).find((x) => x.id === seuil.id)!.summary, /vers 4:25 \/km/);
+  const refreshed = (await listPlanSessions()).find((x) => x.id === seuil.id)!;
+  assert.match(refreshed.summary, /vers 4:25 \/km/);
+  assert.equal(refreshed.title, "Seuil");
   ok("les séances à venir suivent le plan actuel (tibias, allures recalées sur la VMA), les séances faites gardent leur contenu");
 
   const footing = week1.find((x) => x.title === "Footing en endurance")!;
