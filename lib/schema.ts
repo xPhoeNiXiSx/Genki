@@ -212,6 +212,17 @@ export const SCHEMA_STATEMENTS: string[] = [
      value  text not null
    )`,
 
+  // Liste de courses : les recettes choisies (une ligne par recette ajoutée)
+  // et les articles déjà cochés.
+  `create table if not exists shopping_recipes (
+     id         uuid primary key default gen_random_uuid(),
+     recipe_id  text not null,
+     added_at   timestamptz not null default now()
+   )`,
+  `create table if not exists shopping_checked (
+     item_key  text primary key
+   )`,
+
   // Historique des séances. Le nom du programme est recopié : une séance
   // reste lisible même si le programme est renommé ou supprimé ensuite.
   `create table if not exists workout_sessions (

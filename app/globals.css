@@ -402,7 +402,8 @@ textarea {
 .tab {
   display: inline-grid;
   place-items: center;
-  width: 48px;
+  /* 5 onglets : assez étroits pour que le libellé de l'onglet actif tienne. */
+  width: 44px;
   height: 48px;
   border-radius: 24px;
   color: var(--white);
@@ -412,11 +413,11 @@ textarea {
   display: inline-flex;
   gap: 8px;
   width: auto;
-  padding: 0 18px;
+  padding: 0 14px;
   background: var(--volt);
   color: var(--ink);
   font-weight: 900;
-  font-size: 14px;
+  font-size: 13px;
 }
 
 /* --- Formulaires (connexion, compte) ------------------------------------ */

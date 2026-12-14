@@ -36,6 +36,8 @@ import { elevationGain, fromIntervals, syncIntervals } from "../lib/intervals";
 import { planExerciseLinks } from "../lib/plan-exercises";
 import { getWatchEntry, removeFromWatch, sendToWatch } from "../lib/plan-watch";
 import { workoutText } from "../lib/watch";
+import { AISLES, MEAL_TYPES, RECIPES, STARTER_WEEK, dayAdvice, quantity, recipe, shoppingList, type DayKind } from "../lib/nutrition";
+import { addShoppingRecipes, addStarterWeek, clearShopping, listCheckedItems, listShoppingRecipes, removeShoppingRecipe, toggleCheckedItem } from "../lib/shopping";
 import { weekVolumes } from "../lib/volume";
 import { activeDays, formOf, freshnessText, mondayOf, paceGroups, planTotals, recoveryOf, weeklyVolume } from "../lib/stats";
 import { fromIntervalsWellness, getWellnessReport, listWellness, saveWellness } from "../lib/wellness";
@@ -118,7 +120,7 @@ async function main() {
   ok("le schéma est idempotent");
 
   // Une base restée à une version antérieure : il lui manque les derniers ajouts.
-  await query(`drop table plan_meta`);
+  await query(`drop table shopping_checked`);
   await query(`alter table activities drop column best_speeds`);
   assert.equal(await isSchemaReady(), false);
   await ensureSchema();
@@ -131,6 +133,7 @@ async function main() {
   await watchWorkouts();
   await statsAndWellness();
   await planRebuild();
+  await nutrition();
   await settingsAndBackup();
   pureLogic();
 
@@ -984,6 +987,44 @@ async function planRebuild() {
   // Rejouer ne change plus rien.
   assert.equal((await listPlanSessions()).filter((x) => x.status === "done").length, 1);
   ok("quand le départ du plan change, le plan est reconstruit et ce qui a été fait depuis le nouveau départ est repris");
+}
+
+async function nutrition() {
+  // Chaque idée de repas des conseils du jour et de la semaine type existe.
+  const kinds: DayKind[] = ["veille", "longue", "dure", "renfo", "facile", "repos"];
+  for (const kind of kinds) {
+    const advice = dayAdvice(kind);
+    assert.ok(advice.moments.length >= 3);
+    for (const m of advice.moments) if (m.recipe) assert.ok(recipe(m.recipe), `recette inconnue : ${m.recipe}`);
+  }
+  assert.ok(STARTER_WEEK.every((id) => recipe(id)));
+  assert.equal(new Set(RECIPES.map((r) => r.id)).size, RECIPES.length);
+  assert.ok(MEAL_TYPES.every((t) => RECIPES.some((r) => r.type === t.key)));
+
+  // La liste additionne les ingrédients (même nom, même unité).
+  const list = shoppingList(["porridge", "porridge", "smoothie"]);
+  const oats = list.find((it) => it.name === "Flocons d'avoine")!;
+  assert.deepEqual([oats.qty, quantity(oats)], [150, "150 g"]);
+  assert.equal(list.find((it) => it.name === "Banane")!.qty, 3);
+  assert.equal(shoppingList(["bowl-riz-poulet"]).find((it) => it.name === "Avocat")!.qty, 1);
+  assert.deepEqual([...new Set(list.map((it) => it.aisle))], AISLES.filter((a) => list.some((it) => it.aisle === a)));
+  ok("les conseils du jour et la semaine type renvoient à de vraies recettes, la liste additionne les ingrédients");
+
+  await addShoppingRecipes(["porridge", "inconnue"]);
+  await addStarterWeek();
+  const entries = await listShoppingRecipes();
+  assert.equal(entries.length, 1 + STARTER_WEEK.length);
+  const firstKey = shoppingList(entries.map((e) => e.recipeId))[0].key;
+  await toggleCheckedItem(firstKey);
+  assert.ok((await listCheckedItems()).has(firstKey));
+  await toggleCheckedItem(firstKey);
+  assert.ok(!(await listCheckedItems()).has(firstKey));
+  await removeShoppingRecipe(entries[0].id);
+  assert.equal((await listShoppingRecipes()).length, STARTER_WEEK.length);
+  await toggleCheckedItem(firstKey);
+  await clearShopping();
+  assert.deepEqual([(await listShoppingRecipes()).length, (await listCheckedItems()).size], [0, 0]);
+  ok("la liste de courses s'enrichit de recettes, se coche, se décoche et se vide");
 }
 
 main().catch((error) => {

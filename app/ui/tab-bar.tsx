@@ -9,6 +9,7 @@ const TABS: { href: string; label: string; icon: IconName }[] = [
   { href: "/", label: "Aujourd’hui", icon: "home" },
   { href: "/plan", label: "Plan", icon: "calendar" },
   { href: "/sorties", label: "Sorties", icon: "list" },
+  { href: "/repas", label: "Repas", icon: "meal" },
   { href: "/stats", label: "Stats", icon: "chart" },
 ];
 
