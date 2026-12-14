@@ -36,7 +36,7 @@ import { elevationGain, fromIntervals, syncIntervals } from "../lib/intervals";
 import { planExerciseLinks } from "../lib/plan-exercises";
 import { getWatchEntry, removeFromWatch, sendToWatch } from "../lib/plan-watch";
 import { workoutText } from "../lib/watch";
-import { AISLES, MEAL_TYPES, RECIPES, STARTER_WEEK, dayAdvice, quantity, recipe, shoppingList, type DayKind } from "../lib/nutrition";
+import { ADVICE, AISLES, MEAL_TYPES, RECIPES, STARTER_WEEK, dayAdvice, quantity, recipe, shoppingList, type DayKind } from "../lib/nutrition";
 import { addShoppingRecipes, addStarterWeek, clearShopping, listCheckedItems, listShoppingRecipes, removeShoppingRecipe, toggleCheckedItem } from "../lib/shopping";
 import { weekVolumes } from "../lib/volume";
 import { activeDays, formOf, freshnessText, mondayOf, paceGroups, planTotals, recoveryOf, weeklyVolume } from "../lib/stats";
@@ -1000,6 +1000,9 @@ async function nutrition() {
   assert.ok(STARTER_WEEK.every((id) => recipe(id)));
   assert.equal(new Set(RECIPES.map((r) => r.id)).size, RECIPES.length);
   assert.ok(MEAL_TYPES.every((t) => RECIPES.some((r) => r.type === t.key)));
+  assert.ok(RECIPES.length >= 50);
+  assert.ok(ADVICE.every((a) => a.items.length >= 4));
+  assert.deepEqual(ADVICE.map((a) => a.id), ["boire", "dormir", "manger", "seances", "repos", "course"]);
 
   // La liste additionne les ingrédients (même nom, même unité).
   const list = shoppingList(["porridge", "porridge", "smoothie"]);

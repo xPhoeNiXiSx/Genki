@@ -19,11 +19,11 @@ export type Recipe = {
 };
 
 export const MEAL_TYPES: { key: MealType; label: string }[] = [
-  { key: "petit-dej", label: "Petits-déjeuners" },
-  { key: "midi", label: "Midis" },
-  { key: "diner", label: "Dîners" },
+  { key: "petit-dej", label: "Matin" },
+  { key: "midi", label: "Midi" },
+  { key: "diner", label: "Soir" },
   { key: "collation", label: "Collations et récup" },
-  { key: "sortie", label: "Avant et pendant la sortie" },
+  { key: "sortie", label: "Avant et pendant l'effort" },
 ];
 
 export const AISLES: Aisle[] = ["Fruits et légumes", "Féculents", "Protéines", "Crèmerie", "Épicerie"];
@@ -96,6 +96,99 @@ export const RECIPES: Recipe[] = [
     ingredients: [i("Lait", 250, "ml", "Crèmerie"), i("Banane", 1, "", "Fruits et légumes"), i("Flocons d'avoine", 30, "g", "Féculents"), i("Cacao en poudre", 1, "c. à c.", "Épicerie")],
     steps: ["Mixer le tout."] },
 
+  // --- Matin (suite) -------------------------------------------------------
+  { id: "overnight-oats", type: "petit-dej", name: "Overnight oats pomme-cannelle", minutes: 5, best: "préparé la veille : idéal avant le travail",
+    ingredients: [i("Flocons d'avoine", 50, "g", "Féculents"), i("Lait", 150, "ml", "Crèmerie"), i("Yaourt nature", 1, "pot", "Crèmerie"), i("Pomme", 1, "", "Fruits et légumes"), i("Cannelle", 1, "pincée", "Épicerie")],
+    steps: ["La veille : mélanger flocons, lait, yaourt et cannelle dans un bocal.", "Le matin : ajouter la pomme râpée."] },
+  { id: "pancakes-avoine", type: "petit-dej", name: "Pancakes avoine-banane", minutes: 15, best: "le week-end, après la sortie longue",
+    ingredients: [i("Flocons d'avoine", 60, "g", "Féculents"), i("Banane", 1, "", "Fruits et légumes"), i("Œufs", 2, "", "Protéines"), i("Lait", 50, "ml", "Crèmerie"), i("Sirop d'érable", 1, "c. à s.", "Épicerie")],
+    steps: ["Mixer flocons, banane, œufs et lait.", "Cuire de petits pancakes 2 min par face. Un filet de sirop d'érable."] },
+  { id: "tartine-avocat-oeuf", type: "petit-dej", name: "Tartine avocat et œuf poché", minutes: 10, best: "jour de renfo : bonnes graisses et protéines",
+    ingredients: [i("Pain complet", 2, "tranches", "Féculents"), i("Avocat", 0.5, "", "Fruits et légumes"), i("Œufs", 1, "", "Protéines"), i("Citron", 0.25, "", "Fruits et légumes")],
+    steps: ["Écraser l'avocat avec un trait de citron sur le pain grillé.", "Pocher l'œuf 3 min dans l'eau frémissante, le poser dessus."] },
+  { id: "muesli-maison", type: "petit-dej", name: "Muesli, lait, fruit de saison", minutes: 2, best: "tous les jours, rapide",
+    ingredients: [i("Muesli sans sucre ajouté", 60, "g", "Féculents"), i("Lait", 200, "ml", "Crèmerie"), i("Kiwi", 2, "", "Fruits et légumes")],
+    steps: ["Verser le lait sur le muesli, ajouter les kiwis en morceaux (vitamine C, utile pour le fer)."] },
+  { id: "fromage-blanc-fruits", type: "petit-dej", name: "Fromage blanc, flocons, miel, poire", minutes: 3, best: "matin léger avant un footing",
+    ingredients: [i("Fromage blanc", 200, "g", "Crèmerie"), i("Flocons d'avoine", 30, "g", "Féculents"), i("Miel", 1, "c. à c.", "Épicerie"), i("Poire", 1, "", "Fruits et légumes")],
+    steps: ["Mélanger fromage blanc, flocons et miel, ajouter la poire en dés."] },
+  { id: "riz-au-lait", type: "petit-dej", name: "Riz au lait vanille (veille de course)", minutes: 30, best: "la veille ou le matin d'une sortie longue : glucides faciles",
+    ingredients: [i("Riz rond", 60, "g", "Féculents"), i("Lait", 400, "ml", "Crèmerie"), i("Sucre", 1, "c. à s.", "Épicerie"), i("Vanille", 1, "gousse", "Épicerie")],
+    steps: ["Cuire le riz dans le lait vanillé à feu doux 25 min en remuant.", "Sucrer, laisser tiédir. Se garde 3 jours au frais."] },
+
+  // --- Midi (suite) ------------------------------------------------------
+  { id: "salade-pates-poulet", type: "midi", name: "Salade de pâtes, poulet, pesto", minutes: 20, best: "la veille d'une sortie longue, à emporter",
+    ingredients: [i("Pâtes", 100, "g", "Féculents"), i("Blanc de poulet", 1, "", "Protéines"), i("Tomates cerises", 100, "g", "Fruits et légumes"), i("Pesto", 1, "c. à s.", "Épicerie"), i("Mozzarella", 60, "g", "Crèmerie")],
+    steps: ["Cuire les pâtes, les rafraîchir. Poêler le poulet en dés.", "Mélanger avec tomates, mozzarella et pesto."] },
+  { id: "buddha-bowl", type: "midi", name: "Buddha bowl patate douce, pois chiches, épinards", minutes: 30, best: "jour facile : fibres et protéines végétales",
+    ingredients: [i("Patate douce", 1, "", "Fruits et légumes"), i("Pois chiches cuits", 150, "g", "Féculents"), i("Épinards", 50, "g", "Fruits et légumes"), i("Houmous", 2, "c. à s.", "Épicerie"), i("Graines de courge", 1, "c. à s.", "Épicerie")],
+    steps: ["Rôtir patate douce en cubes et pois chiches 25 min à 200 °C.", "Servir sur les épinards avec houmous et graines."] },
+  { id: "croque-complet", type: "midi", name: "Croque complet jambon-fromage, salade", minutes: 10, best: "midi rapide un jour de renfo",
+    ingredients: [i("Pain complet", 4, "tranches", "Féculents"), i("Jambon blanc", 2, "tranches", "Protéines"), i("Emmental râpé", 40, "g", "Crèmerie"), i("Salade", 1, "poignée", "Fruits et légumes")],
+    steps: ["Garnir le pain de jambon et fromage, griller 5 min au four ou à la poêle.", "Servir avec la salade."] },
+  { id: "riz-saute-oeuf", type: "midi", name: "Riz sauté aux légumes et œuf", minutes: 15, best: "avec un reste de riz : la veille d'une sortie",
+    ingredients: [i("Riz", 80, "g", "Féculents"), i("Œufs", 2, "", "Protéines"), i("Petits pois surgelés", 80, "g", "Fruits et légumes"), i("Carotte", 1, "", "Fruits et légumes"), i("Sauce soja", 1, "c. à s.", "Épicerie")],
+    steps: ["Faire sauter carotte en dés et petits pois 5 min.", "Ajouter le riz cuit, puis les œufs battus, remuer. Soja."] },
+  { id: "taboule-quinoa", type: "midi", name: "Taboulé de quinoa, menthe, feta", minutes: 20, best: "à préparer pour deux midis",
+    ingredients: [i("Quinoa", 80, "g", "Féculents"), i("Concombre", 0.5, "", "Fruits et légumes"), i("Tomate", 1, "", "Fruits et légumes"), i("Menthe", 1, "bouquet", "Fruits et légumes"), i("Feta", 50, "g", "Crèmerie"), i("Citron", 0.5, "", "Fruits et légumes")],
+    steps: ["Cuire le quinoa, laisser refroidir.", "Ajouter concombre, tomate, menthe, feta, jus de citron et huile."] },
+  { id: "soupe-lentilles", type: "midi", name: "Soupe de lentilles, pain complet", minutes: 30, best: "l'hiver, jour de repos : fer et chaleur",
+    ingredients: [i("Lentilles vertes", 80, "g", "Féculents"), i("Carotte", 1, "", "Fruits et légumes"), i("Oignon", 0.5, "", "Fruits et légumes"), i("Bouillon de légumes", 1, "cube", "Épicerie"), i("Pain complet", 2, "tranches", "Féculents")],
+    steps: ["Faire revenir oignon et carotte, ajouter lentilles, bouillon et 600 ml d'eau.", "Cuire 25 min, mixer à moitié. Servir avec le pain."] },
+  { id: "omelette-pdt", type: "midi", name: "Tortilla pommes de terre-oignons", minutes: 30, best: "à manger chaude ou froide, deux parts",
+    ingredients: [i("Pommes de terre", 300, "g", "Féculents"), i("Œufs", 4, "", "Protéines"), i("Oignon", 1, "", "Fruits et légumes"), i("Huile d'olive", 2, "c. à s.", "Épicerie")],
+    steps: ["Cuire pommes de terre et oignon en fines tranches à la poêle 15 min.", "Verser les œufs battus, cuire à couvert 10 min."] },
+
+  // --- Soir (suite) ------------------------------------------------------
+  { id: "risotto-champignons", type: "diner", name: "Risotto champignons et poulet", minutes: 35, best: "veille de sortie longue : glucides digestes",
+    ingredients: [i("Riz arborio", 90, "g", "Féculents"), i("Champignons", 150, "g", "Fruits et légumes"), i("Blanc de poulet", 1, "", "Protéines"), i("Bouillon de légumes", 1, "cube", "Épicerie"), i("Parmesan", 20, "g", "Crèmerie"), i("Oignon", 0.5, "", "Fruits et légumes")],
+    steps: ["Faire revenir oignon et riz, mouiller de bouillon chaud louche par louche 18 min.", "Ajouter champignons et poulet poêlés, finir au parmesan."] },
+  { id: "chili", type: "diner", name: "Chili con carne, riz", minutes: 40, best: "après le club : fer et glucides (deux parts)",
+    ingredients: [i("Bœuf haché 5 %", 150, "g", "Protéines"), i("Haricots rouges cuits", 200, "g", "Féculents"), i("Tomates concassées", 400, "g", "Épicerie"), i("Riz", 80, "g", "Féculents"), i("Oignon", 1, "", "Fruits et légumes"), i("Épices chili", 1, "c. à c.", "Épicerie")],
+    steps: ["Faire revenir oignon et bœuf, ajouter épices, tomates et haricots.", "Mijoter 25 min. Servir avec le riz."] },
+  { id: "saumon-quinoa", type: "diner", name: "Saumon au four, quinoa, brocoli", minutes: 25, best: "oméga 3 pour la récup, une fois par semaine",
+    ingredients: [i("Pavé de saumon", 1, "", "Protéines"), i("Quinoa", 70, "g", "Féculents"), i("Brocoli", 0.5, "", "Fruits et légumes"), i("Citron", 0.5, "", "Fruits et légumes")],
+    steps: ["Saumon et brocoli en fleurettes au four 15 min à 200 °C, citron.", "Servir avec le quinoa."] },
+  { id: "gratin-pates", type: "diner", name: "Gratin de pâtes, jambon, épinards", minutes: 30, best: "veille de sortie longue, réconfortant",
+    ingredients: [i("Pâtes", 120, "g", "Féculents"), i("Jambon blanc", 2, "tranches", "Protéines"), i("Épinards", 100, "g", "Fruits et légumes"), i("Crème légère", 10, "cl", "Crèmerie"), i("Emmental râpé", 30, "g", "Crèmerie")],
+    steps: ["Cuire les pâtes. Mélanger avec jambon, épinards tombés et crème.", "Parsemer de fromage, gratiner 15 min."] },
+  { id: "dinde-semoule", type: "diner", name: "Escalope de dinde, semoule, ratatouille", minutes: 20, best: "soir de séance de qualité",
+    ingredients: [i("Escalope de dinde", 1, "", "Protéines"), i("Semoule", 80, "g", "Féculents"), i("Ratatouille (bocal)", 250, "g", "Épicerie")],
+    steps: ["Poêler l'escalope. Préparer la semoule à l'eau bouillante.", "Réchauffer la ratatouille, servir le tout."] },
+  { id: "tofu-wok", type: "diner", name: "Wok de tofu, légumes et riz", minutes: 20, best: "soir végétarien, léger",
+    ingredients: [i("Tofu ferme", 150, "g", "Protéines"), i("Riz", 80, "g", "Féculents"), i("Poivron", 1, "", "Fruits et légumes"), i("Brocoli", 0.5, "", "Fruits et légumes"), i("Sauce soja", 2, "c. à s.", "Épicerie")],
+    steps: ["Cuire le riz. Dorer le tofu en cubes, réserver.", "Sauter les légumes 5 min, remettre le tofu, soja."] },
+  { id: "pizza-maison", type: "diner", name: "Pizza maison légumes-mozzarella", minutes: 25, best: "samedi soir avant la sortie longue, sans trop de garniture grasse",
+    ingredients: [i("Pâte à pizza", 1, "", "Féculents"), i("Coulis de tomate", 150, "g", "Épicerie"), i("Mozzarella", 125, "g", "Crèmerie"), i("Champignons", 100, "g", "Fruits et légumes"), i("Poivron", 1, "", "Fruits et légumes")],
+    steps: ["Étaler la pâte, coulis, légumes émincés et mozzarella.", "Cuire 12 à 15 min à 240 °C."] },
+  { id: "hachis-parmentier", type: "diner", name: "Hachis parmentier (deux parts)", minutes: 45, best: "le dimanche soir après la sortie longue",
+    ingredients: [i("Pommes de terre", 500, "g", "Féculents"), i("Bœuf haché 5 %", 200, "g", "Protéines"), i("Lait", 100, "ml", "Crèmerie"), i("Oignon", 1, "", "Fruits et légumes"), i("Emmental râpé", 30, "g", "Crèmerie")],
+    steps: ["Cuire les pommes de terre, écraser avec le lait.", "Faire revenir oignon et bœuf, couvrir de purée et fromage, gratiner 15 min."] },
+
+  // --- Collations (suite) ---------------------------------------------------
+  { id: "tartine-miel", type: "collation", name: "Tartine pain d'épices et banane", minutes: 1, best: "30 à 60 min avant une séance du soir",
+    ingredients: [i("Pain d'épices", 2, "tranches", "Épicerie"), i("Banane", 1, "", "Fruits et légumes")],
+    steps: ["Facile à digérer juste avant l'effort."] },
+  { id: "fruits-secs", type: "collation", name: "Mélange fruits secs et oléagineux", minutes: 2, best: "à avoir dans le sac, au bureau",
+    ingredients: [i("Abricots secs", 40, "g", "Épicerie"), i("Noix", 20, "g", "Épicerie"), i("Raisins secs", 20, "g", "Épicerie")],
+    steps: ["Mélanger, garder dans une boîte. Les abricots secs apportent du fer."] },
+  { id: "compote-biscuits", type: "collation", name: "Compote et biscuits secs", minutes: 1, best: "goûter avant le club du jeudi",
+    ingredients: [i("Compote sans sucre ajouté", 1, "gourde", "Épicerie"), i("Biscuits secs (petit-beurre)", 4, "", "Épicerie")],
+    steps: ["Glucides rapides et digestes avant l'effort."] },
+  { id: "skyr-cereales", type: "collation", name: "Skyr, céréales, fruits rouges", minutes: 2, best: "récup du soir, riche en protéines",
+    ingredients: [i("Skyr", 1, "pot", "Crèmerie"), i("Céréales complètes", 30, "g", "Féculents"), i("Fruits rouges surgelés", 80, "g", "Fruits et légumes")],
+    steps: ["Mélanger. Les protéines du skyr aident les muscles la nuit."] },
+  { id: "pain-fromage", type: "collation", name: "Pain complet, fromage, raisin", minutes: 2, best: "fin d'après-midi, jour de repos",
+    ingredients: [i("Pain complet", 1, "tranche", "Féculents"), i("Comté", 30, "g", "Crèmerie"), i("Raisin", 100, "g", "Fruits et légumes")],
+    steps: ["Une collation complète et simple."] },
+
+  // --- Sortie (suite) -------------------------------------------------------
+  { id: "boisson-effort", type: "sortie", name: "Boisson d'effort maison", minutes: 2, best: "sorties de plus de 1 h 30 ou par temps chaud",
+    ingredients: [i("Jus de raisin", 200, "ml", "Épicerie"), i("Sel", 1, "pincée", "Épicerie")],
+    steps: ["200 ml de jus de raisin + 300 ml d'eau + une pincée de sel dans une flasque de 500 ml.", "Environ 30 g de glucides et du sodium : à boire par petites gorgées sur une heure."] },
+  { id: "cake-sale", type: "sortie", name: "Mini-cakes salés pour les longues sorties", minutes: 40, best: "sorties de 2 h 30 et plus : du salé change du sucré",
+    ingredients: [i("Farine", 150, "g", "Épicerie"), i("Œufs", 3, "", "Protéines"), i("Lait", 100, "ml", "Crèmerie"), i("Dés de jambon", 100, "g", "Protéines"), i("Emmental râpé", 50, "g", "Crèmerie"), i("Levure chimique", 1, "sachet", "Épicerie")],
+    steps: ["Mélanger farine, levure, œufs, lait, jambon et fromage.", "Cuire en moules à muffins 20 min à 180 °C. Se congèle."] },
   // --- Avant et pendant la sortie ---------------------------------------
   { id: "avant-sortie", type: "sortie", name: "Pain blanc, miel, banane (2 h avant)", minutes: 3, best: "avant une sortie longue ou une course",
     ingredients: [i("Pain blanc", 3, "tranches", "Féculents"), i("Miel", 1, "c. à s.", "Épicerie"), i("Banane", 1, "", "Fruits et légumes")],
@@ -114,10 +207,14 @@ export function recipe(id: string): Recipe | undefined {
 
 /** Une semaine type, pour remplir la liste de courses d'un coup. */
 export const STARTER_WEEK = [
-  "porridge", "porridge", "porridge", "tartines-cacahuete", "tartines-cacahuete", "omelette-matin", "avant-sortie",
-  "bowl-riz-poulet", "salade-lentilles", "wrap-thon", "wrap-thon", "quinoa-pois-chiches",
-  "omelette-patate-douce", "curry-poulet", "dahl", "wok-boeuf", "soupe-pain-fromage", "pates-saumon", "poulet-pdt",
-  "lait-chocolat", "yaourt-fruit", "yaourt-fruit", "smoothie", "boules-energie",
+  // matins
+  "porridge", "porridge", "overnight-oats", "tartines-cacahuete", "muesli-maison", "omelette-matin", "avant-sortie",
+  // midis
+  "bowl-riz-poulet", "salade-pates-poulet", "buddha-bowl", "wrap-thon", "taboule-quinoa", "riz-saute-oeuf",
+  // soirs
+  "dahl", "saumon-quinoa", "chili", "soupe-pain-fromage", "risotto-champignons", "poulet-pdt", "wok-boeuf",
+  // collations et sorties
+  "lait-chocolat", "yaourt-fruit", "fruits-secs", "smoothie", "boules-energie",
 ];
 
 export type ShoppingItem = { key: string; name: string; qty: number; unit: string; aisle: Aisle };
@@ -218,4 +315,90 @@ export const BASICS: { name: string; value: string }[] = [
   { name: "Vitamine D", value: "l'hiver : poissons gras, œufs, un peu de soleil" },
   { name: "Café", value: "pas après 14 h, pour le sommeil" },
   { name: "Sommeil", value: "7 h 30 à 8 h, à heures régulières" },
+];
+
+// --- Conseils ----------------------------------------------------------------
+
+export type AdviceSection = { id: string; title: string; intro: string; items: { title: string; text: string }[] };
+
+/** Les conseils de la prépa, par thème. */
+export const ADVICE: AdviceSection[] = [
+  {
+    id: "boire",
+    title: "Boire",
+    intro: "Combien, quand et quoi boire, au quotidien et pendant les sorties.",
+    items: [
+      { title: "Au quotidien", text: "1,5 à 2 L d'eau par jour, plus ce que tu perds en courant. Bois tout au long de la journée plutôt que beaucoup d'un coup. Repère simple : des urines claires." },
+      { title: "Avant une sortie", text: "Un grand verre (300 à 500 ml) dans les 2 h qui précèdent, puis quelques gorgées juste avant de partir." },
+      { title: "Pendant", text: "Moins d'1 h : rien d'obligatoire. Au-delà : 400 à 750 ml par heure selon la chaleur, par petites gorgées toutes les 15 à 20 min. N'attends pas d'avoir soif." },
+      { title: "Sortie de plus de 1 h 30", text: "Ajoute du sel et des glucides : boisson d'effort (ou eau + jus + pincée de sel). Boire uniquement de l'eau en grande quantité sur plusieurs heures peut faire baisser le sodium." },
+      { title: "Après", text: "Rebois environ 1,5 fois ce que tu as perdu : pèse-toi avant et après une sortie longue pour le savoir (1 kg perdu = 1,5 L à reboire sur quelques heures)." },
+      { title: "Café et alcool", text: "Le café n'empêche pas de s'hydrater, mais pas après 14 h pour le sommeil. L'alcool ralentit la récupération : à éviter la veille et le soir d'une sortie longue." },
+    ],
+  },
+  {
+    id: "dormir",
+    title: "Dormir",
+    intro: "C'est la nuit que le corps répare et assimile l'entraînement.",
+    items: [
+      { title: "Combien", text: "7 h 30 à 9 h par nuit pendant la prépa, plus les semaines chargées. Les nuits courtes répétées font monter le risque de blessure." },
+      { title: "Régularité", text: "Se coucher et se lever à peu près à la même heure, même le week-end : c'est ce qui compte le plus pour la qualité du sommeil." },
+      { title: "Le soir", text: "Pas d'écran la dernière demi-heure, lumière tamisée, chambre fraîche (17-19 °C) et sombre. Un dîner pas trop tardif, au moins 2 h avant le coucher." },
+      { title: "Séance du soir", text: "Après le club, il faut parfois 1 à 2 h pour redescendre : douche tiède, collation, et un moment calme avant de se coucher." },
+      { title: "Sieste", text: "20 min en début d'après-midi aide à récupérer d'une nuit courte. Au-delà de 30 min, elle peut gêner la nuit suivante." },
+      { title: "Avant la course", text: "La nuit qui compte, c'est l'avant-veille : la veille, le stress fait souvent mal dormir, ce n'est pas grave si les nuits d'avant étaient bonnes." },
+      { title: "Ta montre", text: "Une VFC qui baisse ou une FC au repos qui monte plusieurs jours de suite : le corps encaisse mal. Dors plus, et le plan s'allège tout seul." },
+    ],
+  },
+  {
+    id: "manger",
+    title: "Bien manger au quotidien",
+    intro: "Pas de régime pendant une prépa : manger assez, varié, à heures régulières.",
+    items: [
+      { title: "L'assiette type", text: "La moitié en légumes, un quart en féculents (plus les jours chargés), un quart en protéines. Un fruit ou un laitage pour finir." },
+      { title: "Protéines", text: "Une portion à chaque repas (œufs, viande, poisson, laitages, légumineuses, tofu). Elles reconstruisent les muscles, surtout après le renfo et les séances dures." },
+      { title: "Glucides", text: "C'est le carburant de la course : féculents à chaque repas, un peu plus la veille et le jour des grosses séances, un peu moins les jours de repos." },
+      { title: "Fer", text: "Les coureurs en manquent souvent (fatigue, essoufflement). Viande rouge 1 à 2 fois par semaine, lentilles, boudin noir, avec un fruit riche en vitamine C. Le thé et le café au repas gênent son absorption." },
+      { title: "Bonnes graisses", text: "Poissons gras 1 à 2 fois par semaine (oméga 3, contre l'inflammation), huile d'olive ou de colza, noix, avocat." },
+      { title: "Vitamine D", text: "L'hiver, on en manque presque tous : poissons gras, œufs, et parles-en à ton médecin pour une éventuelle supplémentation." },
+      { title: "Manger assez", text: "Avec 4 sorties et 2 renfos par semaine, tu dépenses beaucoup. Manquer d'énergie fatigue, blesse (fractures de fatigue, périostite) et fait stagner." },
+    ],
+  },
+  {
+    id: "seances",
+    title: "Autour des séances",
+    intro: "Quoi manger avant, pendant et après l'entraînement.",
+    items: [
+      { title: "Avant", text: "Un repas 2 à 3 h avant, ou une petite collation digeste 30 à 60 min avant (banane, compote, pain d'épices). Peu de fibres et de gras juste avant." },
+      { title: "Pendant", text: "Sortie de plus de 1 h 15 : 30 à 60 g de glucides par heure (un gel ou une boule d'énergie toutes les 40 min) à partir de la 45e minute. Sur les très longues sorties, on peut monter vers 60 à 90 g si l'estomac a été entraîné." },
+      { title: "Entraîner l'estomac", text: "Le jour J, on ne mange que ce qu'on a testé : profite des sorties longues pour essayer gels, boissons et aliments solides du ravitaillement." },
+      { title: "Après", text: "Dans l'heure : glucides + protéines (lait chocolaté, yaourt et fruit, smoothie), puis un vrai repas. C'est encore plus important quand une séance suit le lendemain." },
+      { title: "Courir à jeun", text: "Possible pour un footing court et facile, jamais avant une séance dure ou une sortie longue." },
+    ],
+  },
+  {
+    id: "repos",
+    title: "Repos et récupération",
+    intro: "Le corps progresse pendant le repos, pas pendant la séance.",
+    items: [
+      { title: "Le jour off", text: "Au moins un jour sans course par semaine (le vendredi dans ton plan). Marcher, s'étirer doucement, c'est très bien ; rattraper une séance, non." },
+      { title: "Semaines allégées", text: "Elles sont faites pour récupérer : moins de volume, même si tu te sens bien. C'est souvent après qu'on se sent le plus en forme." },
+      { title: "Signes de fatigue", text: "Jambes lourdes plusieurs jours, sommeil agité, FC au repos plus haute de 5 battements, envie en baisse, petites douleurs qui reviennent : lève le pied 2 ou 3 jours." },
+      { title: "Douleurs", text: "Une gêne qui disparaît en s'échauffant et ne revient pas : surveille. Une douleur qui augmente en courant, qui boite ou qui réveille la nuit : arrête et consulte. Pour la périostite : moins d'impact, glace 15 min, et la routine tibias." },
+      { title: "Récupération active", text: "Le lendemain d'une grosse séance, 20 à 30 min de marche ou de vélo très facile aide plus que rester assis toute la journée." },
+      { title: "Massage et étirements", text: "Rouleau de massage et étirements doux le soir des jours faciles. Pas d'étirements forcés juste après une séance dure." },
+    ],
+  },
+  {
+    id: "course",
+    title: "La semaine de course",
+    intro: "Arriver frais, plein et serein le 20 mars.",
+    items: [
+      { title: "Les 3 derniers jours", text: "Augmente un peu les féculents (pâtes, riz, pain, pommes de terre) et réduis les fibres (crudités, légumineuses) pour remplir les réserves sans gêne digestive." },
+      { title: "La veille", text: "Dîner habituel et digeste, assez tôt. Rien de nouveau, pas d'alcool. Prépare ton sac, tes ravitos et ta tenue." },
+      { title: "Le matin", text: "Petit-déjeuner testé à l'entraînement, 3 h avant le départ. Boire 500 ml d'ici le départ, puis quelques gorgées." },
+      { title: "Pendant les 45 km", text: "Mange dès la première heure, toutes les 30 à 40 min, et bois à chaque ravitaillement. Le salé (cake, chips, bouillon) aide sur la deuxième moitié." },
+      { title: "Après", text: "Bois, mange salé et sucré, puis un vrai repas. Quelques jours de marche et de repos avant de reprendre doucement." },
+    ],
+  },
 ];

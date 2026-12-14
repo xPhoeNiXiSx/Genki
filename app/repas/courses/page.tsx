@@ -35,7 +35,7 @@ export default async function CoursesPage() {
             <form action={starterWeekAction}>
               <button type="submit" className="btn volt" style={{ height: 44, borderRadius: 22, padding: "0 18px" }}>Semaine type</button>
             </form>
-            <Link href="/repas/recettes" className="btn" style={{ height: 44, borderRadius: 22, padding: "0 18px", background: "transparent", color: "var(--ink)", border: "1.5px solid var(--ink)" }}>Voir les recettes</Link>
+            <Link href="/repas" className="btn" style={{ height: 44, borderRadius: 22, padding: "0 18px", background: "transparent", color: "var(--ink)", border: "1.5px solid var(--ink)" }}>Voir les recettes</Link>
           </div>
         </div>
       ) : (

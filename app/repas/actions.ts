@@ -17,7 +17,7 @@ const text = (form: FormData, name: string) => {
 
 /** Ajoute une recette (ses ingrédients) à la liste de courses. */
 export async function addToShoppingAction(form: FormData): Promise<void> {
-  await guard("/repas/recettes");
+  await guard("/repas");
   await addShoppingRecipes([text(form, "recipe")]);
   revalidatePath("/repas", "layout");
 }

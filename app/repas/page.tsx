@@ -1,45 +1,20 @@
-import Link from "next/link";
-
-import { parisToday } from "@/lib/dates";
-import { BASICS, dayAdvice, recipe, type DayKind } from "@/lib/nutrition";
-import { listPlanSessions, type PlanSession } from "@/lib/plan";
-import { CLUB_TITLE, PLAN_START, plannedDate } from "@/lib/plan-data";
-import { addDays, recoveryOf } from "@/lib/stats";
-import { listWellness } from "@/lib/wellness";
+import { MEAL_TYPES, RECIPES, quantity } from "@/lib/nutrition";
+import { listShoppingRecipes } from "@/lib/shopping";
 
 import { databaseBlocker } from "../db-screens";
-import { hoursMinutes } from "../plan/format";
 import { Icon } from "../ui/icons";
 import { Lanes } from "../ui/lanes";
 import { TabBar } from "../ui/tab-bar";
+import { addToShoppingAction } from "./actions";
 import { RepasNav } from "./nav";
 
-const WEEKDAYS = ["DIM.", "LUN.", "MAR.", "MER.", "JEU.", "VEN.", "SAM."];
-const isLong = (s: PlanSession) => s.title === "Sortie longue" || s.title === "Semi d'Orvault" || s.title.startsWith("EcoTrail");
-
-/** Le type de journée, d'après les séances d'aujourd'hui et de demain. */
-function kindOf(today: PlanSession[], tomorrow: PlanSession[]): DayKind {
-  if (today.some(isLong)) return "longue";
-  if (tomorrow.some(isLong)) return "veille";
-  if (today.some((s) => s.kind === "course" && (s.position === 2 || s.title === CLUB_TITLE))) return "dure";
-  if (today.some((s) => s.kind === "renfo")) return "renfo";
-  if (today.some((s) => s.kind === "course")) return "facile";
-  return "repos";
-}
-
-export default async function RepasPage() {
+export default async function RecettesPage() {
   const blocked = await databaseBlocker();
   if (blocked) return blocked;
 
-  const today = parisToday();
-  const [sessions, wellness] = await Promise.all([listPlanSessions(), listWellness(addDays(today, -10), today)]);
-  const on = (day: string) => sessions.filter((s) => plannedDate(s) === day);
-  const todaySessions = on(today);
-  const kind = today < PLAN_START ? "facile" : kindOf(todaySessions, on(addDays(today, 1)));
-  const advice = dayAdvice(kind);
-  const sleep = recoveryOf(wellness).sleepSecs;
-  const [, month, day] = today.split("-");
-  const label = `${WEEKDAYS[new Date(`${today}T12:00:00Z`).getUTCDay()]} ${Number(day)}/${month}`;
+  const inList = new Map<string, number>();
+  for (const r of await listShoppingRecipes()) inList.set(r.recipeId, (inList.get(r.recipeId) ?? 0) + 1);
+  const groups = MEAL_TYPES.map((t) => ({ ...t, recipes: RECIPES.filter((r) => r.type === t.key) }));
 
   return (
     <main className="screen">
@@ -49,63 +24,54 @@ export default async function RepasPage() {
       <h1 className="display title">Mange &amp; dors</h1>
       <RepasNav active="/repas" />
 
-      <p className="mono muted" style={{ margin: "18px 0 0", fontSize: 12 }}>
-        {label} · {todaySessions.length ? todaySessions.map((s) => s.title.split(" ·")[0]).join(" + ") : "pas de séance"}
-      </p>
-      <div style={{ marginTop: 8, padding: "16px 18px", borderRadius: 22, background: "var(--volt)", border: "1.5px solid var(--ink)", display: "grid", gap: 6 }}>
-        <span className="label" style={{ fontSize: 10 }}>{advice.title}</span>
-        <span className="display" style={{ fontSize: 20, lineHeight: 1.15 }}>{advice.idea}</span>
-      </div>
-
-      <span className="label muted" style={{ display: "block", marginTop: 22 }}>Le programme</span>
-      <div style={{ display: "grid", gap: 8, marginTop: 8 }}>
-        {advice.moments.map((m) => {
-          const r = m.recipe ? recipe(m.recipe) : undefined;
-          return (
-            <div key={m.when} style={{ display: "flex", gap: 12, alignItems: "flex-start", padding: "14px 16px", borderRadius: 22, background: "var(--white)", border: "1px solid var(--line)" }}>
-              <span className="mono muted" style={{ width: 70, flex: "none", fontSize: 11, paddingTop: 2 }}>{m.when}</span>
-              <span style={{ flex: 1, minWidth: 0, display: "grid", gap: 3 }}>
-                <strong style={{ fontSize: 15 }}>{m.what}</strong>
-                <span className="muted" style={{ fontSize: 12, lineHeight: 1.4 }}>{m.detail}</span>
-                {r ? (
-                  <Link href={`/repas/recettes#${r.id}`} className="mono" style={{ fontSize: 11, textDecoration: "underline" }}>
-                    idée : {r.name}
-                  </Link>
-                ) : null}
-              </span>
-            </div>
-          );
-        })}
-      </div>
-
-      <span className="label muted" style={{ display: "block", marginTop: 22 }}>Sommeil</span>
-      <div className="galet ink" style={{ marginTop: 8, borderRadius: 22, display: "grid", gap: 6 }}>
-        <div style={{ display: "flex", alignItems: "baseline", gap: 10, flexWrap: "wrap" }}>
-          <span className="display" style={{ fontSize: 26, color: "var(--volt)" }}>{advice.sleepHours}</span>
-          <span className="mono" style={{ fontSize: 12, opacity: 0.85 }}>de sommeil visé{kind === "veille" || kind === "longue" ? " cette nuit" : ""}</span>
-        </div>
-        <span style={{ fontSize: 13, lineHeight: 1.45, opacity: 0.9 }}>
-          {sleep ? `Ta moyenne sur 7 nuits : ${hoursMinutes(sleep)} (montre). ` : ""}
-          Couche-toi à heure régulière, pas d&apos;écran la dernière demi-heure, chambre fraîche, pas de café après 14 h.
-        </span>
-      </div>
-
-      <span className="label muted" style={{ display: "block", marginTop: 22 }}>Repères de la prépa</span>
-      <div className="settings" style={{ marginTop: 8 }}>
-        {BASICS.map((b) => (
-          <div key={b.name} style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 12, padding: "12px 18px" }}>
-            <strong style={{ fontSize: 14 }}>{b.name}</strong>
-            <span className="mono muted" style={{ fontSize: 11, textAlign: "right" }}>{b.value}</span>
-          </div>
+      <nav aria-label="Repas" style={{ display: "flex", gap: 6, marginTop: 14, flexWrap: "wrap" }}>
+        {MEAL_TYPES.map((t) => (
+          <a key={t.key} href={`#${t.key}`} className="chip" style={{ height: 30, fontSize: 12 }}>
+            {t.label}
+          </a>
         ))}
-      </div>
+      </nav>
+      <p className="muted" style={{ margin: "10px 0 0", fontSize: 12 }}>{RECIPES.length} recettes pour une personne. « Aux courses » ajoute les ingrédients à ta liste.</p>
 
-      <Link href="/repas/courses" className="btn" style={{ marginTop: 18, height: 52, borderRadius: 26, background: "transparent", color: "var(--ink)", border: "1.5px solid var(--ink)" }}>
-        <Icon name="list" size={18} /> Ma liste de courses
-      </Link>
-      <p className="muted" style={{ margin: "14px 0 0", fontSize: 11, lineHeight: 1.45 }}>
-        Repères généraux de nutrition sportive pour l&apos;endurance, pas un suivi de diététicien.
-      </p>
+      {groups.map((g) => (
+        <section key={g.key} id={g.key}>
+          <h2 className="section" style={{ marginBottom: 8 }}>{g.label} <span className="mono muted" style={{ fontSize: 12 }}>· {g.recipes.length}</span></h2>
+          <div style={{ display: "grid", gap: 8, marginTop: 8 }}>
+            {g.recipes.map((r) => (
+              <details key={r.id} id={r.id} style={{ borderRadius: 22, background: "var(--white)", border: "1px solid var(--line)", padding: "14px 16px" }}>
+                <summary style={{ listStyle: "none", cursor: "pointer", display: "flex", alignItems: "center", gap: 10 }}>
+                  <span style={{ flex: 1, minWidth: 0, display: "grid", gap: 3 }}>
+                    <strong style={{ fontSize: 15 }}>{r.name}</strong>
+                    <span className="mono muted" style={{ fontSize: 11 }}>{r.minutes ? `${r.minutes} min · ` : ""}{r.best}</span>
+                  </span>
+                  {inList.get(r.id) ? <span className="mono" style={{ fontSize: 11, padding: "2px 8px", borderRadius: 8, background: "var(--volt)" }}>×{inList.get(r.id)}</span> : null}
+                  <Icon name="chevron" size={16} />
+                </summary>
+                <div style={{ marginTop: 12, display: "grid", gap: 8 }}>
+                  <strong style={{ fontSize: 12 }}>Ingrédients</strong>
+                  <ul style={{ margin: 0, paddingLeft: 18, fontSize: 13, lineHeight: 1.6 }}>
+                    {r.ingredients.map((ing) => (
+                      <li key={ing.name}>{ing.name} · {quantity(ing)}</li>
+                    ))}
+                  </ul>
+                  <strong style={{ fontSize: 12 }}>Étapes</strong>
+                  <ol style={{ margin: 0, paddingLeft: 18, fontSize: 13, lineHeight: 1.6 }}>
+                    {r.steps.map((step) => (
+                      <li key={step}>{step}</li>
+                    ))}
+                  </ol>
+                  <form action={addToShoppingAction}>
+                    <input type="hidden" name="recipe" value={r.id} />
+                    <button type="submit" className="btn" style={{ height: 44, borderRadius: 22, padding: "0 18px", background: "transparent", color: "var(--ink)", border: "1.5px solid var(--ink)" }}>
+                      <Icon name="plus" size={16} /> Aux courses
+                    </button>
+                  </form>
+                </div>
+              </details>
+            ))}
+          </div>
+        </section>
+      ))}
 
       <TabBar />
     </main>

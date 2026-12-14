@@ -1,8 +1,8 @@
 import Link from "next/link";
 
 const PARTS = [
-  { href: "/repas", label: "Aujourd’hui" },
-  { href: "/repas/recettes", label: "Recettes" },
+  { href: "/repas", label: "Recettes" },
+  { href: "/repas/conseils", label: "Conseils" },
   { href: "/repas/courses", label: "Courses" },
 ];
 
