@@ -173,6 +173,23 @@ const EXERCISES: PlanExercise[] = [
     description: "1. En planche sur les avant-bras.\n2. Pivote sur le côté en gainage latéral, bras vers le ciel, puis reviens et pivote de l'autre côté.\n\nÀ surveiller : le bassin reste haut pendant la rotation." },
   { label: "Descentes rapides contrôlées", name: "Descentes rapides contrôlées", muscles: ["quadriceps", "fessiers"], equipment: "Marche ou banc",
     description: "1. Debout sur une marche, sur une jambe.\n2. Descends l'autre pied vers le sol vite, mais en freinant sans à-coup, puis remonte.\n\nPrépare les cuisses aux descentes rapides de fin de course. Arrête si le genou fait mal." },
+  // Routines tibias 2 et 3.
+  { label: "Relevés de pointes à l'élastique", name: "Relevés de pointes à l'élastique", muscles: ["tibias"], equipment: "Élastique",
+    description: "1. Assis jambe tendue, l'élastique accroché devant toi (pied de table) et passé sur le dessus du pied.\n2. Tire la pointe du pied vers toi contre l'élastique, puis relâche lentement.\n\nRenforce le muscle devant le tibia, celui qui amortit la pose du pied." },
+  { label: "Mollets assis lestés", name: "Mollets assis lestés", muscles: ["mollets"], equipment: "Chaise, sac à dos lesté",
+    description: "1. Assis, pieds à plat, le sac chargé posé sur les genoux.\n2. Monte les talons le plus haut possible, redescends lentement.\n\nGenoux pliés, c'est le soléaire qui travaille : il soulage le tibia à chaque foulée." },
+  { label: "Pied court (voûte plantaire)", name: "Pied court", muscles: ["tibias", "mollets"], equipment: null,
+    description: "1. Debout ou assis, pied à plat.\n2. Sans plier les orteils, rapproche la base du gros orteil du talon pour creuser la voûte du pied. Tiens 5 s.\n\nRenforce les petits muscles du pied, qui soutiennent la voûte et soulagent le tibia." },
+  { label: "Coquillage (clamshell)", name: "Coquillage", muscles: ["fessiers"], equipment: "Tapis",
+    description: "1. Allongé sur le côté, genoux pliés, pieds joints.\n2. Ouvre le genou du dessus comme un coquillage, sans décoller les pieds ni basculer le bassin.\n3. Referme lentement.\n\nRenforce le moyen fessier, qui garde genou et pied dans l'axe." },
+  { label: "Relevés de pointes sur une marche", name: "Relevés de pointes sur une marche", muscles: ["tibias"], equipment: "Marche",
+    description: "1. Talons sur le bord d'une marche, l'avant du pied dans le vide. Tiens-toi au mur.\n2. Laisse descendre les pointes, puis relève-les le plus haut possible.\n\nUn travail plus ample du muscle devant le tibia." },
+  { label: "Chaise + mollets", name: "Chaise et mollets", muscles: ["mollets", "quadriceps"], equipment: null,
+    description: "1. Dos contre un mur en position de chaise, cuisses presque parallèles au sol.\n2. Monte sur la pointe des pieds, redescends, sans quitter la chaise.\n\nLe soléaire travaille genoux pliés, comme à l'impact de chaque foulée." },
+  { label: "Serviette avec les orteils", name: "Serviette avec les orteils", muscles: ["tibias", "mollets"], equipment: "Serviette",
+    description: "1. Assis, pied posé sur une serviette étalée au sol.\n2. Fronce la serviette vers toi avec les orteils, sans bouger le talon.\n\nRéveille les muscles du pied, souvent paresseux chez les coureurs." },
+  { label: "Marche latérale à l'élastique", name: "Marche latérale à l'élastique", muscles: ["fessiers"], equipment: "Élastique",
+    description: "1. Élastique autour des chevilles, genoux légèrement fléchis.\n2. Fais des pas de côté en gardant l'élastique tendu, puis reviens.\n\nRenforce les fessiers qui stabilisent le genou : moins de contraintes sur le tibia." },
   // Routine anti-périostite.
   {
     label: "Relevés de pointes",

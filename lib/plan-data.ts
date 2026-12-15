@@ -236,6 +236,22 @@ const TIBIAS: PlanBlock[] = [
   { label: "Abduction de hanche couché", detail: "2 × 15 par jambe", duration: "2′", group: "tibias" },
 ];
 
+/** Deux autres routines tibias : mêmes muscles, autres exercices, pour varier. */
+const TIBIAS_2: PlanBlock[] = [
+  { label: "Relevés de pointes à l'élastique", detail: "2 × 15 par pied, assis, élastique accroché devant", duration: "2′", group: "tibias" },
+  { label: "Mollets assis lestés", detail: "2 × 20, sac posé sur les genoux", duration: "2′", group: "tibias" },
+  { label: "Pied court (voûte plantaire)", detail: "2 × 10 par pied, 5 s tenues", duration: "2′", group: "tibias" },
+  { label: "Coquillage (clamshell)", detail: "2 × 15 par côté", duration: "2′", group: "tibias" },
+];
+const TIBIAS_3: PlanBlock[] = [
+  { label: "Relevés de pointes sur une marche", detail: "2 × 15, talons sur le bord, pointes dans le vide", duration: "2′", group: "tibias" },
+  { label: "Chaise + mollets", detail: "2 × 15 montées sur pointes, dos au mur en chaise", duration: "2′", group: "tibias" },
+  { label: "Serviette avec les orteils", detail: "2 × 30 s par pied", duration: "2′", group: "tibias" },
+  { label: "Marche latérale à l'élastique", detail: "2 × 10 pas par côté, élastique aux chevilles", duration: "2′", group: "tibias" },
+];
+
+const TIBIAS_VERSIONS = [TIBIAS, TIBIAS_2, TIBIAS_3];
+
 /** Le bloc principal d'un renfo en N tours (la routine tibias ne bouge pas). */
 function inRounds(blocks: PlanBlock[], rounds: number): PlanBlock[] {
   return blocks.map((b) => (b.group === "tibias" ? b : { ...b, detail: b.detail.replace(/^\d+\s*×/, `${rounds} ×`) }));
@@ -343,7 +359,9 @@ function renfoOf(weekIndex: number, phase: Phase): { a: PlanBlock[]; b: PlanBloc
   const firstOfPhase = WEEKS.findIndex((w) => w.phase === phase);
   const versions = RENFO_VERSIONS[phase];
   const [a, b2] = versions[(weekIndex - firstOfPhase) % versions.length];
-  return { a: [...a, ...TIBIAS], b: [...b2, ...TIBIAS] };
+  // La routine tibias tourne d'un renfo au suivant (lundi, mercredi, lundi…).
+  const tibias = (n: number) => TIBIAS_VERSIONS[n % TIBIAS_VERSIONS.length];
+  return { a: [...a, ...tibias(2 * weekIndex)], b: [...b2, ...tibias(2 * weekIndex + 1)] };
 }
 
 /** « squats sumo, fentes arrière… » pour le résumé de la séance. */

@@ -584,6 +584,10 @@ async function trainingPlan() {
     for (const letter of ["A", "B"]) assert.notEqual(renfoLabels2(w.week, letter), renfoLabels2(w.week - 1, letter), `renfo ${letter} identique en semaines ${w.week - 1} et ${w.week}`);
   }
   assert.ok(new Set(planned.filter((x) => x.kind === "renfo").flatMap((x) => x.blocks.map((bl) => bl.label))).size >= 40);
+  // La routine tibias tourne : deux renfos qui se suivent n'ont jamais la même.
+  const tibiasSeq = inWeekOrder(planned.filter((x) => x.kind === "renfo")).map((x) => x.blocks.filter((bl) => bl.group === "tibias").map((bl) => bl.label).join(","));
+  for (let k = 1; k < tibiasSeq.length; k++) assert.notEqual(tibiasSeq[k], tibiasSeq[k - 1], `routine tibias identique au renfo ${k}`);
+  assert.equal(new Set(tibiasSeq).size, 3);
   const renfoA = planned.find((x) => x.kind === "renfo")!.blocks;
   const [blockA, tibiasA] = renfoCircuits(renfoA)!;
   assert.deepEqual(blockA.items[1], { label: "Fentes avant", perRound: "10", note: "par jambe" });
