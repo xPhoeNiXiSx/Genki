@@ -241,12 +241,115 @@ function inRounds(blocks: PlanBlock[], rounds: number): PlanBlock[] {
   return blocks.map((b) => (b.group === "tibias" ? b : { ...b, detail: b.detail.replace(/^\d+\s*×/, `${rounds} ×`) }));
 }
 
-/** Au fil des phases, le renfo B gagne des petits sauts (pliométrie). */
-function renfoB(phase: Phase): PlanBlock[] {
-  if (phase === "Spécifique") {
-    return [...RENFO_B.slice(0, 4), { label: "Sauts légers", detail: "3 × 20 petits sauts pieds joints, réception souple", duration: "5′" }, RENFO_B[5], ...TIBIAS];
-  }
-  return [...RENFO_B, ...TIBIAS];
+const b = (label: string, detail: string, duration: string): PlanBlock => ({ label, detail, duration });
+
+/**
+ * Renfo A (force) et B (excentrique, équilibre) : deux versions par phase,
+ * en alternance d'une semaine à l'autre, pour varier sans perdre le fil.
+ * Fondation : les bases ; développement : on charge (sac lesté) et on
+ * travaille sur une jambe ; spécifique : plus dynamique, plus proche du
+ * trail. L'affûtage revient aux exercices connus.
+ */
+const RENFO_A2: PlanBlock[] = [
+  b("Squats sumo", "3 × 15, pieds écartés, pointes ouvertes", "6′"),
+  b("Fentes arrière", "3 × 10 par jambe", "6′"),
+  b("Step-up latéral", "3 × 12 par jambe, de côté sur la marche", "6′"),
+  b("Pont fessier pieds surélevés", "3 × 15, pieds sur une chaise", "4′"),
+  b("Planche + touches d'épaules", "3 × 30 s", "5′"),
+  b("Mollets sur une jambe", "3 × 12 par jambe, sur une marche", "4′"),
+];
+const RENFO_B2: PlanBlock[] = [
+  b("Chaise contre le mur", "3 × 40 s", "5′"),
+  b("Fentes latérales", "3 × 10 par jambe, lentement", "6′"),
+  b("Équilibre sur une jambe", "3 × 40 s par jambe, l'autre jambe lancée devant, côté, derrière", "5′"),
+  b("Chevilles à l'élastique", "3 × 15 dans les 4 directions", "5′"),
+  b("Superman", "3 × 12, 2 s en haut", "4′"),
+  b("Gainage latéral dynamique", "3 × 12 par côté", "4′"),
+];
+const RENFO_A3: PlanBlock[] = [
+  b("Fentes arrière avec sac", "3 × 10 par jambe, sac de 5 kg sur le dos", "6′"),
+  b("Step-up avec sac lesté", "3 × 10 par jambe, marche haute", "6′"),
+  b("Soulevé de terre sur une jambe", "3 × 10 par jambe, lent", "6′"),
+  b("Ischios (pont une jambe)", "3 × 12 par jambe", "4′"),
+  b("Planche + touches d'épaules", "3 × 40 s", "5′"),
+  b("Mollets sur une jambe", "3 × 15 par jambe, sur une marche", "4′"),
+];
+const RENFO_A4: PlanBlock[] = [
+  b("Squat goblet avec sac", "3 × 12, sac serré contre la poitrine", "6′"),
+  b("Fentes marchées", "3 × 12 pas par jambe", "6′"),
+  b("Montées sur marche", "3 × 12 par jambe, genou haut", "6′"),
+  b("Hip thrust sur canapé", "3 × 15, épaules sur le canapé", "5′"),
+  b("Gainage latéral dynamique", "3 × 15 par côté", "4′"),
+  b("Mollets", "3 × 20 sur une marche", "4′"),
+];
+const RENFO_B3: PlanBlock[] = [
+  b("Descentes de marche hautes", "3 × 8 par jambe, marche haute, 4 s pour descendre", "6′"),
+  b("Fentes marchées lentes", "3 × 10 pas par jambe, 3 s pour descendre", "6′"),
+  b("Équilibre sur coussin", "3 × 40 s par jambe", "5′"),
+  b("Chevilles à l'élastique", "3 × 15 dans les 4 directions", "5′"),
+  b("Ischios nordiques assistés", "3 × 6, descente la plus lente possible", "5′"),
+  b("Gainage dynamique", "3 × 40 s de mountain climbers", "4′"),
+];
+const RENFO_B4: PlanBlock[] = [
+  b("Squat bulgare", "3 × 10 par jambe, 3 s pour descendre", "6′"),
+  b("Descentes de marche lentes", "3 × 12 par jambe, 3 s pour descendre", "6′"),
+  b("Fentes latérales", "3 × 12 par jambe", "5′"),
+  b("Équilibre yeux fermés", "3 × 30 s par jambe", "5′"),
+  b("Superman", "3 × 15, 2 s en haut", "4′"),
+  b("Gainage latéral dynamique", "3 × 15 par côté", "4′"),
+];
+const RENFO_A5: PlanBlock[] = [
+  b("Squats avec sac", "3 × 15, sac de 5 à 8 kg", "6′"),
+  b("Fentes avant avec sac", "3 × 10 par jambe", "6′"),
+  b("Montées de marche rapides", "3 × 20 s par jambe, monter vite, redescendre contrôlé", "5′"),
+  b("Soulevé de terre sur une jambe", "3 × 12 par jambe", "6′"),
+  b("Gainage avec rotations", "3 × 10 par côté", "5′"),
+  b("Mollets sur une jambe", "3 × 15 par jambe, sur une marche", "4′"),
+];
+const RENFO_A6: PlanBlock[] = [
+  b("Squats sumo", "3 × 15, avec le sac", "6′"),
+  b("Fentes arrière avec sac", "3 × 12 par jambe", "6′"),
+  b("Step-up avec sac lesté", "3 × 12 par jambe", "6′"),
+  b("Hip thrust sur canapé", "3 × 15, 1 s en haut", "5′"),
+  b("Planche + touches d'épaules", "3 × 45 s", "5′"),
+  b("Mollets", "3 × 20 sur une marche", "4′"),
+];
+const RENFO_B5: PlanBlock[] = [
+  b("Descentes rapides contrôlées", "3 × 10 par jambe, vite mais sans à-coup", "5′"),
+  b("Sauts légers", "3 × 20 petits sauts pieds joints, réception souple", "5′"),
+  b("Équilibre yeux fermés", "3 × 40 s par jambe", "5′"),
+  b("Chevilles à l'élastique", "3 × 15 dans les 4 directions", "5′"),
+  b("Ischios nordiques assistés", "3 × 8, descente lente", "5′"),
+  b("Gainage dynamique", "3 × 40 s de mountain climbers", "4′"),
+];
+const RENFO_B6: PlanBlock[] = [
+  b("Squat bulgare", "3 × 10 par jambe, 3 s pour descendre", "6′"),
+  b("Fentes marchées lentes", "3 × 12 pas par jambe", "6′"),
+  b("Équilibre sur coussin", "3 × 45 s par jambe", "5′"),
+  b("Sauts légers", "3 × 20 petits sauts, réception souple", "5′"),
+  b("Superman", "3 × 15", "4′"),
+  b("Gainage latéral dynamique", "3 × 15 par côté", "4′"),
+];
+
+const RENFO_VERSIONS: Record<Phase, [PlanBlock[], PlanBlock[]][]> = {
+  Fondation: [[RENFO_A, RENFO_B], [RENFO_A2, RENFO_B2]],
+  Développement: [[RENFO_A3, RENFO_B3], [RENFO_A4, RENFO_B4]],
+  Spécifique: [[RENFO_A5, RENFO_B5], [RENFO_A6, RENFO_B6]],
+  Affûtage: [[RENFO_A, RENFO_B]],
+};
+
+/** Les exercices du renfo A et B d'une semaine : la version alterne chaque semaine dans la phase. */
+function renfoOf(weekIndex: number, phase: Phase): { a: PlanBlock[]; b: PlanBlock[] } {
+  const firstOfPhase = WEEKS.findIndex((w) => w.phase === phase);
+  const versions = RENFO_VERSIONS[phase];
+  const [a, b2] = versions[(weekIndex - firstOfPhase) % versions.length];
+  return { a: [...a, ...TIBIAS], b: [...b2, ...TIBIAS] };
+}
+
+/** « squats sumo, fentes arrière… » pour le résumé de la séance. */
+function renfoSummary(blocks: PlanBlock[]): string {
+  const main = blocks.filter((x) => x.group !== "tibias").map((x) => x.label.toLowerCase());
+  return `${main.slice(0, 2).join(", ")}… + tibias`;
 }
 
 function addDays(iso: string, days: number): string {
@@ -305,6 +408,7 @@ export function plannedSessions(): PlannedSession[] {
     // seulement ; la semaine de course, un tour d'activation.
     const renfoRounds = w.phase !== "Affûtage" ? 3 : last ? 1 : 2;
     const renfoMinutes = w.phase === "Fondation" ? 38 : w.phase !== "Affûtage" ? 43 : last ? 20 : 30;
+    const renfo = renfoOf(i, w.phase);
     const list: Omit<PlannedSession, "week" | "position">[] = [];
 
     const easy = last
@@ -321,11 +425,11 @@ export function plannedSessions(): PlannedSession[] {
     list.push({
       kind: "renfo",
       title: "Renfo A · force & gainage",
-      summary: last ? `${renfoMinutes} min · activation légère + tibias` : `${renfoMinutes} min · 6 exercices + tibias`,
+      summary: last ? `${renfoMinutes} min · activation légère + tibias` : `${renfoMinutes} min · ${renfoSummary(renfo.a)}`,
       why: last
         ? "Semaine de course : un seul tour, pour garder les jambes réveillées sans les fatiguer."
         : "Des jambes et un tronc solides tiennent la foulée jusqu'au bout des 45 km.",
-      blocks: inRounds([...RENFO_A, ...TIBIAS], renfoRounds),
+      blocks: inRounds(renfo.a, renfoRounds),
       targetSeconds: minutes(renfoMinutes),
       targetMeters: null,
       targetClimb: null,
@@ -346,9 +450,9 @@ export function plannedSessions(): PlannedSession[] {
       list.push({
         kind: "renfo",
         title: "Renfo B · excentrique & proprio",
-        summary: `${renfoMinutes} min · descentes, chevilles, tibias`,
+        summary: `${renfoMinutes} min · ${renfoSummary(renfo.b)}`,
         why: "Peu de dénivelé autour de toi : c'est ici que les cuisses apprennent à encaisser les descentes.",
-        blocks: inRounds(renfoB(w.phase), renfoRounds),
+        blocks: inRounds(renfo.b, renfoRounds),
         targetSeconds: minutes(renfoMinutes),
         targetMeters: null,
         targetClimb: null,

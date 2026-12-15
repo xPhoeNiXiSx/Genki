@@ -577,6 +577,13 @@ async function trainingPlan() {
     assert.equal(circuits[0].items.length + circuits[1].items.length, renfo.blocks.length);
     assert.ok(circuits[1].items.every((item) => links.has(item.label)), "chaque exercice tibias a sa fiche");
   }
+  // Des renfos variés : d'une semaine à l'autre, le renfo A et le renfo B changent (hors affûtage).
+  const renfoLabels2 = (week: number, letter: string) => planned.find((x) => x.week === week && x.title.startsWith(`Renfo ${letter}`))?.blocks.filter((bl) => bl.group !== "tibias").map((bl) => bl.label).join(",");
+  for (const w of PLAN_WEEKS.slice(1)) {
+    if (w.phase === "Affûtage") continue;
+    for (const letter of ["A", "B"]) assert.notEqual(renfoLabels2(w.week, letter), renfoLabels2(w.week - 1, letter), `renfo ${letter} identique en semaines ${w.week - 1} et ${w.week}`);
+  }
+  assert.ok(new Set(planned.filter((x) => x.kind === "renfo").flatMap((x) => x.blocks.map((bl) => bl.label))).size >= 40);
   const renfoA = planned.find((x) => x.kind === "renfo")!.blocks;
   const [blockA, tibiasA] = renfoCircuits(renfoA)!;
   assert.deepEqual(blockA.items[1], { label: "Fentes avant", perRound: "10", note: "par jambe" });
