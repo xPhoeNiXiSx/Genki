@@ -44,7 +44,7 @@ import { fromIntervalsWellness, getWellnessReport, listWellness, saveWellness } 
 import { bodySignals } from "../lib/plan";
 import { bestSpeeds, estimateVma, runsToAnalyse, saveBestSpeeds, vmaFromRuns } from "../lib/vma";
 import { glossaryFor } from "../lib/plan-glossary";
-import { CLUB_TITLE, PLAN_WEEKS, RACE, THURSDAY_RUN_TITLE, plannedDate, plannedSessions, renfoCircuits, renfoCoachNote } from "../lib/plan-data";
+import { CLUB_TITLE, PLAN_WEEKS, RACE, THURSDAY_RUN_TITLE, plannedDate, gammesLoop, plannedSessions, renfoCircuits, renfoCoachNote } from "../lib/plan-data";
 import { ensureSchema, isSchemaReady, query, runMigrations, setQueryRunner } from "../lib/db";
 import {
   MAX_FAILURES,
@@ -570,6 +570,12 @@ async function trainingPlan() {
   assert.equal(drills.length, 5);
   assert.ok(drills.every((bl) => links.has(bl.label) && /^\d+ × \d+ s, récup \d+ s/.test(bl.detail) && !/\d+ m\b/.test(bl.detail)), "gammes au temps, avec fiche");
   assert.equal(gammes.blocks.reduce((n, bl) => n + Number(bl.duration.replace("′", "")), 0) * 60, gammes.targetSeconds);
+  const loop = gammesLoop(gammes.blocks)!;
+  assert.equal(loop.rounds, 2);
+  assert.deepEqual(loop.steps[2], { label: "Pas chassés", work: "20 s", rest: "40 s en trottinant", note: "un côté puis l'autre" });
+  const gammesWatch = workoutText(gammes.blocks);
+  assert.equal((gammesWatch.match(/Gammes 2x/g) ?? []).length, 1);
+  assert.match(gammesWatch, /Gammes 2x\n- Montées de genoux 20s\n- Récup 40s\n- Talons-fesses 20s/);
   const gammesWords = glossaryFor(gammes.blocks.flatMap((bl) => [bl.label, bl.detail])).map((g) => g.term);
   for (const drill of drills) assert.ok(gammesWords.includes(drill.label), `lexique : ${drill.label}`);
   ok("chaque exercice de renfo a sa fiche dans la bibliothèque, créée une seule fois");

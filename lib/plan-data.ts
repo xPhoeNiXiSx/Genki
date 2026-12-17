@@ -40,8 +40,9 @@ export type PlanBlock = {
   /**
    * Bloc à part dans un renfo : « explosif » = bloc d'explosivité en tête de
    * séance, « tibias » = routine anti-périostite, après le bloc principal.
+   * « gammes » = éducatifs de course, faits en tours (toute la série, puis on recommence).
    */
-  group?: "explosif" | "tibias";
+  group?: "explosif" | "tibias" | "gammes";
 };
 
 export type PlannedSession = {
@@ -137,16 +138,35 @@ type WeekDef = { phase: Phase; title: string; easy: number; long: number; longCl
 type Content = { title: string; summary: string; why: string; blocks: PlanBlock[] };
 
 /**
- * Les gammes, au temps (plus simple que de mesurer 20 m) : chaque éducatif
- * 2 fois 20 s, avec 40 s de trot pour revenir entre deux. 10 min en tout.
+ * Les gammes, au temps (plus simple que de mesurer 20 m), en 2 tours :
+ * chaque éducatif une fois à la suite, avec du trot pour revenir, puis on
+ * recommence la série. 10 min en tout.
  */
 const GAMMES: PlanBlock[] = [
-  { label: "Montées de genoux", detail: "2 × 20 s, récup 40 s en trottinant", duration: "2′" },
-  { label: "Talons-fesses", detail: "2 × 20 s, récup 40 s en trottinant", duration: "2′" },
-  { label: "Pas chassés", detail: "2 × 20 s, récup 40 s en trottinant, un côté puis l'autre", duration: "2′" },
-  { label: "Foulées bondissantes", detail: "2 × 15 s, récup 45 s en trottinant", duration: "2′" },
-  { label: "Accélérations progressives", detail: "2 × 20 s, récup 40 s en marchant", duration: "2′" },
+  { label: "Montées de genoux", detail: "2 × 20 s, récup 40 s en trottinant", duration: "2′", group: "gammes" },
+  { label: "Talons-fesses", detail: "2 × 20 s, récup 40 s en trottinant", duration: "2′", group: "gammes" },
+  { label: "Pas chassés", detail: "2 × 20 s, récup 40 s en trottinant, un côté puis l'autre", duration: "2′", group: "gammes" },
+  { label: "Foulées bondissantes", detail: "2 × 15 s, récup 45 s en trottinant", duration: "2′", group: "gammes" },
+  { label: "Accélérations progressives", detail: "2 × 20 s, récup 40 s en marchant", duration: "2′", group: "gammes" },
 ];
+
+export type DrillStep = { label: string; work: string; rest: string; note: string };
+
+/**
+ * Les gammes d'une séance en boucle : « 2 × 20 s, récup 40 s en trottinant »
+ * devient 20 s puis 40 s en trottinant, et 2 tours de la série.
+ */
+export function gammesLoop(blocks: PlanBlock[]): { rounds: number; steps: DrillStep[] } | null {
+  const steps: DrillStep[] = [];
+  let rounds = 0;
+  for (const b of blocks.filter((bl) => bl.group === "gammes")) {
+    const m = b.detail.match(/^(\d+)\s*×\s*(\d+ s),\s*récup\s+(\d+ s)\s*([^,]*)(?:,\s*(.*))?$/);
+    if (!m) return null;
+    rounds = Math.max(rounds, Number(m[1]));
+    steps.push({ label: b.label, work: m[2], rest: `${m[3]} ${m[4].trim()}`.trim(), note: m[5]?.trim() ?? "" });
+  }
+  return steps.length ? { rounds, steps } : null;
+}
 
 /** Le footing du samedi, varié d'une semaine à l'autre. */
 function footing(kind: FootingKind, m: number, enchainement: boolean): Content {

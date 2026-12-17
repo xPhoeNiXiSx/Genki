@@ -4,7 +4,7 @@ import { notFound } from "next/navigation";
 import { bestView } from "@/lib/anatomy";
 import { parisToday } from "@/lib/dates";
 import { getIntervalsConnection } from "@/lib/intervals";
-import { CLUB_TITLE, PLAN_WEEKS, RENFO_LEVELS, plannedDate, renfoCircuits, renfoCoachNote } from "@/lib/plan-data";
+import { CLUB_TITLE, PLAN_WEEKS, RENFO_LEVELS, gammesLoop, plannedDate, renfoCircuits, renfoCoachNote } from "@/lib/plan-data";
 import { getWatchEntry } from "@/lib/plan-watch";
 import { planExerciseLinks } from "@/lib/plan-exercises";
 import { glossaryFor } from "@/lib/plan-glossary";
@@ -66,6 +66,8 @@ export default async function PlanSessionPage({ params }: { params: Promise<{ id
   const explosive = circuits?.find((c) => c.kind === "explosif") ?? null;
   const mainCircuit = circuits?.find((c) => c.kind === "main") ?? null;
   const tibias = circuits?.find((c) => c.kind === "tibias") ?? null;
+  const gammes = session.kind === "course" ? gammesLoop(session.blocks) : null;
+  const firstGamme = session.blocks.findIndex((b) => b.group === "gammes");
   // La séance club se fait avec le coach : rien à envoyer à la montre.
   const watchable = session.kind === "course" && session.status === "todo" && session.title !== CLUB_TITLE;
   const [watch, intervals] = watchable ? await Promise.all([getWatchEntry(session.id), getIntervalsConnection()]) : [null, null];
@@ -189,13 +191,49 @@ export default async function PlanSessionPage({ params }: { params: Promise<{ id
               ) : null}
             </div>
           ))}
-          {links.size > 0 ? <p className="muted" style={{ margin: "8px 0 0", fontSize: 12 }}>Touche un exercice pour voir comment le faire.</p> : null}
+          {session.blocks.some((b) => links.has(b.label)) ? <p className="muted" style={{ margin: "8px 0 0", fontSize: 12 }}>Touche un exercice pour voir comment le faire.</p> : null}
         </>
       ) : (
         <>
         <span className="field-label">{session.kind === "course" ? "Déroulé" : "Exercices"}</span>
         <div style={{ display: "grid", gap: 8 }}>
           {session.blocks.map((b, i) => {
+            if (gammes && b.group === "gammes") {
+              if (i !== firstGamme) return null;
+              return (
+                <section key={i} aria-label={`Gammes : la série ${gammes.rounds} fois`} style={{ border: "1.5px solid var(--ink)", borderRadius: 26, padding: "10px 8px 8px", display: "grid", gap: 8 }}>
+                  <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 8, padding: "0 8px" }}>
+                    <span className="label">Gammes · {gammes.rounds} tours</span>
+                    <span className="chip on" style={{ height: 28, fontSize: 13 }}>×{gammes.rounds}</span>
+                  </div>
+                  {gammes.steps.map((step, k) => {
+                    const drillLink = links.get(step.label);
+                    const content = (
+                      <>
+                        {drillLink ? (
+                          <BodyMap view={bestView(drillLink.muscles)} highlight={drillLink.muscles} height={60} />
+                        ) : null}
+                        <span style={{ flex: 1, minWidth: 0 }}>
+                          <span style={{ display: "block", fontWeight: 900, fontSize: 15 }}>{step.label}</span>
+                          <span className="muted" style={{ display: "block", fontSize: 12 }}>puis {step.rest}{step.note ? ` · ${step.note}` : ""}</span>
+                        </span>
+                        <span className="display" style={{ flex: "none", fontSize: 18, lineHeight: 1, whiteSpace: "nowrap" }}>{step.work}</span>
+                        {drillLink ? <Icon name="chevron" size={16} /> : null}
+                      </>
+                    );
+                    const style = { display: "flex", alignItems: "center", gap: 12, padding: drillLink ? "6px 14px 6px 10px" : "12px 14px", borderRadius: 18, background: "var(--white)", border: "1px solid var(--line)" } as const;
+                    return drillLink ? (
+                      <Link key={k} href={`/exercices/${drillLink.id}?retour=/plan/${session.id}`} style={style}>{content}</Link>
+                    ) : (
+                      <div key={k} style={style}>{content}</div>
+                    );
+                  })}
+                  <div className="mono" style={{ display: "flex", alignItems: "center", justifyContent: "center", gap: 8, padding: 10, borderRadius: 18, border: "1.5px dashed rgba(26,26,29,.45)", fontSize: 12, textAlign: "center" }}>
+                    ↻ puis on reprend la série au 1er éducatif
+                  </div>
+                </section>
+              );
+            }
             const link = links.get(b.label);
             if (link) {
               return (
@@ -224,7 +262,7 @@ export default async function PlanSessionPage({ params }: { params: Promise<{ id
             );
           })}
         </div>
-        {links.size > 0 ? <p className="muted" style={{ margin: "8px 0 0", fontSize: 12 }}>Touche un exercice pour voir comment le faire.</p> : null}
+        {session.blocks.some((b) => links.has(b.label)) ? <p className="muted" style={{ margin: "8px 0 0", fontSize: 12 }}>Touche un exercice pour voir comment le faire.</p> : null}
         </>
       )}
 

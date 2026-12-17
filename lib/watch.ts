@@ -1,4 +1,4 @@
-import { FARTLEK_FAST, type PlanBlock } from "@/lib/plan-data";
+import { FARTLEK_FAST, gammesLoop, type PlanBlock } from "@/lib/plan-data";
 
 /**
  * Traduit une séance de course du plan en entraînement structuré au format
@@ -105,5 +105,18 @@ function blockText(b: PlanBlock): string {
 
 /** Texte complet de l'entraînement : un paragraphe par bloc. */
 export function workoutText(blocks: PlanBlock[]): string {
-  return blocks.map(blockText).join("\n\n");
+  const loop = gammesLoop(blocks);
+  const parts: string[] = [];
+  for (const b of blocks) {
+    if (b.group !== "gammes" || !loop) {
+      parts.push(blockText(b));
+      continue;
+    }
+    // Les gammes en tours : toute la série, puis on recommence.
+    if (b !== blocks.find((x) => x.group === "gammes")) continue;
+    const seconds = (t: string) => time(Number(t.match(/\d+/)![0]));
+    const lines = loop.steps.flatMap((step) => [`- ${step.label} ${seconds(step.work)}`, `- Récup ${seconds(step.rest)}`]);
+    parts.push([`Gammes ${loop.rounds}x`, ...lines].join("\n"));
+  }
+  return parts.join("\n\n");
 }
