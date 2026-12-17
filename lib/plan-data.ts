@@ -598,18 +598,21 @@ export type CircuitItem = { label: string; perRound: string; note: string };
 export type Circuit = { title: string; rounds: number; rest: string; items: CircuitItem[] };
 
 /** Récup entre deux tours du circuit de renfo. */
-export const CIRCUIT_REST = "1 min 30";
+export const CIRCUIT_REST = "1 min";
 
-/** Niveau de renfo : 1 = le plan tel quel, 2 et 3 = plus de répétitions, puis un 4e tour. */
+/** Niveau de renfo : 1 à 3, plus de répétitions et moins de récup à chaque niveau, sans tour de plus. */
 export const RENFO_LEVELS = 3;
 
-/** « 15 » → « 20 », « 40 s » → « 50 s » au niveau 2 et plus. */
+/**
+ * Durcit sans allonger : plus de répétitions (ou de secondes) par tour.
+ * Niveau 1 : ×1,25 / +10 s ; niveau 2 : ×1,5 / +20 s ; niveau 3 : ×1,75 / +30 s.
+ */
 function harder(perRound: string, level: number): string {
-  if (level < 2) return perRound;
+  const step = Math.min(Math.max(level, 1), RENFO_LEVELS);
   const seconds = perRound.match(/^(\d+) s$/);
-  if (seconds) return `${Number(seconds[1]) + 10} s`;
+  if (seconds) return `${Number(seconds[1]) + 10 * step} s`;
   const reps = Number(perRound);
-  return Number.isFinite(reps) ? String(Math.round(reps * 1.3)) : perRound;
+  return Number.isFinite(reps) ? String(Math.round(reps * (1 + 0.25 * step))) : perRound;
 }
 
 /**
@@ -637,8 +640,8 @@ export function renfoCircuits(blocks: PlanBlock[], level = 1): Circuit[] | null 
     const main = group === "main";
     circuits.push({
       title: main ? "Le bloc" : "Tibias · anti-périostite",
-      rounds: main && level >= 3 ? base + 1 : base,
-      rest: main ? (level >= 3 ? "1 min" : CIRCUIT_REST) : "30 s",
+      rounds: base,
+      rest: main ? (level >= 3 ? "45 s" : CIRCUIT_REST) : "30 s",
       items: list.map((p) => ({ label: p!.label, perRound: main ? harder(p!.perRound, level) : p!.perRound, note: p!.note })),
     });
   }

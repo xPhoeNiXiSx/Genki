@@ -590,14 +590,14 @@ async function trainingPlan() {
   assert.equal(new Set(tibiasSeq).size, 3);
   const renfoA = planned.find((x) => x.kind === "renfo")!.blocks;
   const [blockA, tibiasA] = renfoCircuits(renfoA)!;
-  assert.deepEqual(blockA.items[1], { label: "Fentes avant", perRound: "10", note: "par jambe" });
-  assert.deepEqual(blockA.items[4], { label: "Gainage face + côtés", perRound: "40 s", note: "face, puis chaque côté" });
+  assert.deepEqual(blockA.items[1], { label: "Fentes avant", perRound: "13", note: "par jambe" });
+  assert.deepEqual(blockA.items[4], { label: "Gainage face + côtés", perRound: "50 s", note: "face, puis chaque côté" });
   assert.deepEqual(tibiasA.items[2], { label: "Marche talons puis pointes", perRound: "30 s", note: "talons, puis pointes" });
   const [hard, hardTibias] = renfoCircuits(renfoA, 2)!;
-  assert.deepEqual([hard.rounds, hard.items[0].perRound, hard.items[4].perRound, hard.rest], [3, "20", "50 s", "1 min 30"]);
+  assert.deepEqual([hard.rounds, hard.items[0].perRound, hard.items[4].perRound, hard.rest], [3, "23", "60 s", "1 min"]);
   assert.equal(hardTibias.items[0].perRound, "20");
   const [hardest] = renfoCircuits(renfoA, 3)!;
-  assert.deepEqual([hardest.rounds, hardest.rest], [4, "1 min"]);
+  assert.deepEqual([hardest.rounds, hardest.rest, hardest.items[0].perRound], [3, "45 s", "26"]);
   assert.equal(renfoCircuits([{ label: "Libre", detail: "comme tu veux", duration: "5′" }]), null);
   ok("chaque renfo se lit comme un bloc en 3 tours puis la routine tibias, plus dur selon le niveau");
 
