@@ -565,6 +565,13 @@ async function trainingPlan() {
   const again2 = await planExerciseLinks();
   assert.equal(again2.get("Squats")?.id, links.get("Squats")?.id);
   assert.match((await getExercise(links.get("Squat bulgare")!.id))?.description ?? "", /pied arrière/);
+  const gammes = planned.find((x) => x.title === "Footing + gammes")!;
+  const drills = gammes.blocks.filter((bl) => bl.label !== "Endurance fondamentale");
+  assert.equal(drills.length, 5);
+  assert.ok(drills.every((bl) => links.has(bl.label) && /^\d+ × \d+ s, récup \d+ s/.test(bl.detail) && !/\d+ m\b/.test(bl.detail)), "gammes au temps, avec fiche");
+  assert.equal(gammes.blocks.reduce((n, bl) => n + Number(bl.duration.replace("′", "")), 0) * 60, gammes.targetSeconds);
+  const gammesWords = glossaryFor(gammes.blocks.flatMap((bl) => [bl.label, bl.detail])).map((g) => g.term);
+  for (const drill of drills) assert.ok(gammesWords.includes(drill.label), `lexique : ${drill.label}`);
   ok("chaque exercice de renfo a sa fiche dans la bibliothèque, créée une seule fois");
 
   for (const renfo of planned.filter((x) => x.kind === "renfo")) {

@@ -6,7 +6,7 @@ import { parisToday } from "@/lib/dates";
 import { getIntervalsConnection } from "@/lib/intervals";
 import { CLUB_TITLE, PLAN_WEEKS, RENFO_LEVELS, plannedDate, renfoCircuits, renfoCoachNote } from "@/lib/plan-data";
 import { getWatchEntry } from "@/lib/plan-watch";
-import { planExerciseLinks, type PlanExerciseLink } from "@/lib/plan-exercises";
+import { planExerciseLinks } from "@/lib/plan-exercises";
 import { glossaryFor } from "@/lib/plan-glossary";
 import { garminRunsFor, getPlanSession, listAdjustments, listPlanSessions, renfoLevel, withAdjustment } from "@/lib/plan";
 
@@ -55,7 +55,8 @@ export default async function PlanSessionPage({ params }: { params: Promise<{ id
   if (!stored) notFound();
   const adjustment = (await listAdjustments()).get(stored.week);
   const session = withAdjustment(stored, adjustment?.factor);
-  const links = session.kind === "renfo" ? await planExerciseLinks() : new Map<string, PlanExerciseLink>();
+  // Les fiches s'ouvrent depuis les exercices de renfo et les gammes.
+  const links = await planExerciseLinks();
   const glossary = glossaryFor([session.title, session.summary, ...session.blocks.flatMap((b) => [b.label, b.detail])]);
   const all = await listPlanSessions();
   const level = renfoLevel(all);

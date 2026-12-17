@@ -141,6 +141,17 @@ const EXERCISES: PlanExercise[] = [
     description: "1. Sur une jambe, petit saut vers l'avant.\n2. Reçois-toi sur la même jambe et reste immobile 2 s, genou souple.\n\nLa cheville et la hanche apprennent à stabiliser chaque appui sur les chemins." },
   { label: "Saut en contrebas réception tenue", name: "Saut en contrebas réception tenue", muscles: ["quadriceps", "fessiers", "mollets"], equipment: "Marche",
     description: "1. Debout sur une marche basse.\n2. Laisse-toi tomber devant (sans sauter vers le haut).\n3. Reçois-toi sur les deux pieds, genoux fléchis, et fige la position 2 s.\n\nLe meilleur exercice pour apprendre aux cuisses à encaisser les descentes." },
+  // Gammes (éducatifs de course), au temps.
+  { label: "Montées de genoux", name: "Montées de genoux", muscles: ["quadriceps", "abdominaux", "mollets"], equipment: null,
+    description: "20 s d'exercice, puis 40 s de trot pour revenir.\n\n1. Avance doucement en montant les genoux à hauteur de hanche, l'un après l'autre.\n2. Reste sur l'avant du pied, pas sur les talons.\n3. Buste droit, bras pliés à 90° qui accompagnent les jambes.\n\nÀ surveiller : la fréquence compte plus que la vitesse d'avancée. Ne te penche pas en arrière." },
+  { label: "Talons-fesses", name: "Talons-fesses", muscles: ["ischio-jambiers", "mollets"], equipment: null,
+    description: "20 s d'exercice, puis 40 s de trot pour revenir.\n\n1. Avance doucement en ramenant les talons vers les fesses à chaque pas.\n2. Genoux qui pointent vers le sol, sans monter devant.\n3. Appuis courts sur l'avant du pied, bras relâchés.\n\nÀ surveiller : rapide et souple, pas besoin de toucher les fesses." },
+  { label: "Pas chassés", name: "Pas chassés", muscles: ["fessiers", "adducteurs", "mollets"], equipment: null,
+    description: "20 s d'exercice (10 s face d'un côté, 10 s de l'autre), puis 40 s de trot.\n\n1. De profil, avance de côté : un pied s'écarte, l'autre vient le rejoindre sans le croiser.\n2. Reste sur l'avant du pied, genoux légèrement fléchis.\n3. Bras écartés ou qui se lèvent en rythme.\n\nÀ surveiller : les pieds ne se touchent pas et ne se croisent pas." },
+  { label: "Foulées bondissantes", name: "Foulées bondissantes", muscles: ["fessiers", "quadriceps", "mollets"], equipment: null,
+    description: "15 s d'exercice, puis 45 s de trot pour revenir.\n\n1. Cours en exagérant chaque foulée : pousse fort sur le pied d'appui pour bondir loin et un peu haut.\n2. Le genou avant monte, le bras opposé part devant.\n3. Reçois-toi sur l'avant du pied et rebondis aussitôt.\n\nÀ surveiller : amplitude, pas vitesse. Si un tibia tire, remplace par des montées de genoux." },
+  { label: "Accélérations progressives", name: "Accélérations progressives", muscles: ["quadriceps", "ischio-jambiers", "mollets"], equipment: null,
+    description: "20 s d'accélération, puis 40 s de marche.\n\n1. Pars en trottinant.\n2. Accélère progressivement pendant les 20 s jusqu'à environ 90 % de ta vitesse maximale.\n3. Reste relâché : épaules basses, mains ouvertes, mâchoire détendue.\n\nÀ surveiller : on ne sprinte pas à fond, on finit en contrôle." },
   // Variantes par phase (renfos variés).
   { label: "Squats sumo", name: "Squats sumo", muscles: ["adducteurs", "quadriceps", "fessiers"], equipment: null,
     description: "1. Pieds bien plus écartés que les épaules, pointes ouvertes vers l'extérieur.\n2. Descends en gardant le buste droit, genoux qui suivent les pointes.\n3. Remonte en poussant dans les talons.\n\nÀ surveiller : les genoux ne rentrent pas vers l'intérieur." },

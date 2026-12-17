@@ -93,7 +93,7 @@ function blockText(b: PlanBlock): string {
     const workSeconds = "seconds" in work ? work.seconds : 25;
     const restLength = explicit ? effort(explicit[1]) : null;
     const rest = restLength && "seconds" in restLength ? restLength.seconds : Math.max(30, (total.seconds - count * workSeconds) / count);
-    const hill = /côte|montée/i.test(`${b.label} ${b.detail}`);
+    const hill = /côte|montée(?!s? de genoux)/i.test(`${b.label} ${b.detail}`);
     const workPace = paceIn(b.detail) ?? (/fartlek/i.test(b.label) ? FARTLEK : null);
     const workCue = hill ? "Montée" : /lignes droites/i.test(b.label) ? "Accélère" : "Effort";
     const restCue = hill ? "Redescends au trot" : "Récup";

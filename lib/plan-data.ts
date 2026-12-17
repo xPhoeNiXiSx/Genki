@@ -136,12 +136,29 @@ type WeekDef = { phase: Phase; title: string; easy: number; long: number; longCl
 
 type Content = { title: string; summary: string; why: string; blocks: PlanBlock[] };
 
+/**
+ * Les gammes, au temps (plus simple que de mesurer 20 m) : chaque éducatif
+ * 2 fois 20 s, avec 40 s de trot pour revenir entre deux. 10 min en tout.
+ */
+const GAMMES: PlanBlock[] = [
+  { label: "Montées de genoux", detail: "2 × 20 s, récup 40 s en trottinant", duration: "2′" },
+  { label: "Talons-fesses", detail: "2 × 20 s, récup 40 s en trottinant", duration: "2′" },
+  { label: "Pas chassés", detail: "2 × 20 s, récup 40 s en trottinant, un côté puis l'autre", duration: "2′" },
+  { label: "Foulées bondissantes", detail: "2 × 15 s, récup 45 s en trottinant", duration: "2′" },
+  { label: "Accélérations progressives", detail: "2 × 20 s, récup 40 s en marchant", duration: "2′" },
+];
+
 /** Le footing du samedi, varié d'une semaine à l'autre. */
 function footing(kind: FootingKind, m: number, enchainement: boolean): Content {
   const ef = (minutes: number): PlanBlock => ({ label: "Endurance fondamentale", detail: "6:45–7:15 /km, en aisance respiratoire", duration: `${minutes}′` });
   switch (kind) {
     case "gammes":
-      return { title: "Footing + gammes", summary: `${m} min · dont 10 min d'éducatifs`, why: "Les gammes rendent la foulée plus économique et plus réactive, sans fatigue.", blocks: [ef(m - 15), { label: "Gammes", detail: "montées de genoux, talons-fesses, pas chassés, foulées bondissantes : 2 × 20 m chacun", duration: "10′" }, ef(5)] };
+      return {
+        title: "Footing + gammes",
+        summary: `${m} min · ${m - 15} min de footing, 10 min de gammes, 5 min de footing`,
+        why: "Les gammes rendent la foulée plus économique et plus réactive, sans fatigue.",
+        blocks: [ef(m - 15), ...GAMMES, ef(5)],
+      };
     case "vallonne":
       return { title: "Footing vallonné", summary: `${m} min · sur un parcours avec des bosses`, why: "Habituer les jambes aux changements de pente, sans intensité.", blocks: [{ label: "Endurance vallonnée", detail: "monte les bosses en trottinant sans accélérer, redescends relâché", duration: `${m}′` }] };
     case "chemins":
