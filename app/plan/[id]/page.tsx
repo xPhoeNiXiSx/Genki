@@ -4,7 +4,7 @@ import { notFound } from "next/navigation";
 import { bestView } from "@/lib/anatomy";
 import { parisToday } from "@/lib/dates";
 import { getIntervalsConnection } from "@/lib/intervals";
-import { CLUB_TITLE, PLAN_WEEKS, RENFO_LEVELS, plannedDate, renfoCircuits } from "@/lib/plan-data";
+import { CLUB_TITLE, PLAN_WEEKS, RENFO_LEVELS, plannedDate, renfoCircuits, renfoCoachNote } from "@/lib/plan-data";
 import { getWatchEntry } from "@/lib/plan-watch";
 import { planExerciseLinks, type PlanExerciseLink } from "@/lib/plan-exercises";
 import { glossaryFor } from "@/lib/plan-glossary";
@@ -62,7 +62,9 @@ export default async function PlanSessionPage({ params }: { params: Promise<{ id
   const count = all.filter((s) => s.week === session.week).length;
   const garmin = await garminRunsFor(session);
   const circuits = session.kind === "renfo" ? renfoCircuits(session.blocks, session.status === "todo" ? level.level : 1) : null;
-  const tibias = circuits?.[1] ?? null;
+  const explosive = circuits?.find((c) => c.kind === "explosif") ?? null;
+  const mainCircuit = circuits?.find((c) => c.kind === "main") ?? null;
+  const tibias = circuits?.find((c) => c.kind === "tibias") ?? null;
   // La séance club se fait avec le coach : rien à envoyer à la montre.
   const watchable = session.kind === "course" && session.status === "todo" && session.title !== CLUB_TITLE;
   const [watch, intervals] = watchable ? await Promise.all([getWatchEntry(session.id), getIntervalsConnection()]) : [null, null];
@@ -115,24 +117,30 @@ export default async function PlanSessionPage({ params }: { params: Promise<{ id
         </div>
       ) : null}
 
-      {circuits ? (
+      {circuits && mainCircuit ? (
         <>
           <div style={{ marginTop: 20, padding: "16px 18px", borderRadius: 22, background: "var(--volt)", border: "1.5px solid var(--ink)", display: "grid", gap: 10 }}>
             <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 8 }}>
               <span className="label" style={{ fontSize: 10 }}>Comment faire</span>
               <span className="mono" style={{ fontSize: 11, padding: "2px 10px", borderRadius: 10, background: "var(--ink)", color: "var(--volt)" }}>niveau {level.level} / {RENFO_LEVELS}</span>
             </div>
-            <span className="display" style={{ fontSize: 20, lineHeight: 1.15 }}>{circuits[0].rounds} tours du bloc{tibias ? ", puis les tibias" : " complet"}</span>
+            <span className="display" style={{ fontSize: 20, lineHeight: 1.15 }}>{explosive ? "Explosivité, puis " : ""}{mainCircuit.rounds} tours du bloc{tibias ? ", puis les tibias" : " complet"}</span>
             <ol style={{ margin: 0, paddingLeft: 18, fontSize: 13, lineHeight: 1.5 }}>
-              <li>Fais les {circuits[0].items.length} exercices du bloc à la suite, juste le temps de changer entre deux.</li>
-              <li>Récupère <strong>{circuits[0].rest}</strong>.</li>
-              <li>Recommence le bloc : {circuits[0].rounds} tours en tout.</li>
+              {explosive ? <li>Commence par l&apos;explosivité : {explosive.rounds} tours, chaque répétition à fond, {explosive.rest} de récup entre deux.</li> : null}
+              <li>Fais les {mainCircuit.items.length} exercices du bloc à la suite, juste le temps de changer entre deux.</li>
+              <li>Récupère <strong>{mainCircuit.rest}</strong>.</li>
+              <li>Recommence le bloc : {mainCircuit.rounds} tours en tout.</li>
               {tibias ? <li>Termine par la routine tibias : {tibias.rounds} tours, {tibias.rest} entre deux.</li> : null}
             </ol>
             {session.status === "todo" && level.reason ? <span className="mono" style={{ fontSize: 11 }}>{level.reason}</span> : null}
           </div>
 
-          {circuits.map((circuit, c) => (
+          <div style={{ marginTop: 14, padding: "14px 18px", borderRadius: 22, background: "var(--white)", border: "1.5px solid var(--ink)", display: "grid", gap: 6 }}>
+            <span className="label" style={{ fontSize: 10 }}>Mot du coach</span>
+            <p style={{ margin: 0, fontSize: 14, lineHeight: 1.5 }}>{renfoCoachNote(session, session.status === "todo" ? level.level : 1)}</p>
+          </div>
+
+          {circuits.map((circuit) => (
             <div key={circuit.title}>
               <span className="field-label">{circuit.title}</span>
               <section aria-label={`${circuit.title} : à faire ${circuit.rounds} fois`} style={{ border: "1.5px solid var(--ink)", borderRadius: 26, padding: "10px 8px 8px", display: "grid", gap: 8 }}>
@@ -151,7 +159,9 @@ export default async function PlanSessionPage({ params }: { params: Promise<{ id
                       )}
                       <span style={{ flex: 1, minWidth: 0 }}>
                         <span style={{ display: "block", fontWeight: 900, fontSize: 15 }}>{item.label}</span>
-                        {item.note ? <span className="muted" style={{ fontSize: 12 }}>{item.note}</span> : null}
+                        <span className="muted" style={{ display: "block", fontSize: 12 }}>
+                          {item.note ? `${item.note} · ` : ""}effort <strong style={{ color: "var(--ink)" }}>{item.effort}</strong>
+                        </span>
                       </span>
                       <span style={{ flex: "none", display: "grid", justifyItems: "end" }}>
                         <span className="display" style={{ fontSize: 18, lineHeight: 1, whiteSpace: "nowrap" }}>{item.perRound}</span>
@@ -171,7 +181,7 @@ export default async function PlanSessionPage({ params }: { params: Promise<{ id
                   ↻ récup {circuit.rest} · puis on reprend au 1er exercice
                 </div>
               </section>
-              {c > 0 ? (
+              {circuit.kind === "tibias" ? (
                 <p className="muted" style={{ margin: "8px 0 0", fontSize: 12, lineHeight: 1.45 }}>
                   Douleur au tibia en courant ? Si elle dépasse 3/10, dure après la sortie ou se réveille au repos : on arrête de courir et on montre ça à un kiné ou un médecin (une fracture de fatigue est à écarter).
                 </p>

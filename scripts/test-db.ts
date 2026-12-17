@@ -44,7 +44,7 @@ import { fromIntervalsWellness, getWellnessReport, listWellness, saveWellness } 
 import { bodySignals } from "../lib/plan";
 import { bestSpeeds, estimateVma, runsToAnalyse, saveBestSpeeds, vmaFromRuns } from "../lib/vma";
 import { glossaryFor } from "../lib/plan-glossary";
-import { CLUB_TITLE, PLAN_WEEKS, RACE, THURSDAY_RUN_TITLE, plannedDate, plannedSessions, renfoCircuits } from "../lib/plan-data";
+import { CLUB_TITLE, PLAN_WEEKS, RACE, THURSDAY_RUN_TITLE, plannedDate, plannedSessions, renfoCircuits, renfoCoachNote } from "../lib/plan-data";
 import { ensureSchema, isSchemaReady, query, runMigrations, setQueryRunner } from "../lib/db";
 import {
   MAX_FAILURES,
@@ -573,12 +573,15 @@ async function trainingPlan() {
     // 3 tours, 2 à l'affûtage, 1 la semaine de course ; la routine tibias toujours en 2.
     const phase: string = PLAN_WEEKS[renfo.week - 1].phase;
     const expectedRounds: number = phase !== "Affûtage" ? 3 : renfo.week === PLAN_WEEKS.length ? 1 : 2;
-    assert.deepEqual(circuits.map((c) => [c.title, c.rounds]), [["Le bloc", expectedRounds], ["Tibias · anti-périostite", 2]]);
-    assert.equal(circuits[0].items.length + circuits[1].items.length, renfo.blocks.length);
-    assert.ok(circuits[1].items.every((item) => links.has(item.label)), "chaque exercice tibias a sa fiche");
+    assert.deepEqual(circuits.map((c) => [c.title, c.rounds]), [["Explosivité", expectedRounds], ["Le bloc", expectedRounds], ["Tibias · anti-périostite", 2]]);
+    assert.equal(circuits.reduce((n, c) => n + c.items.length, 0), renfo.blocks.length);
+    assert.deepEqual([circuits[0].items.length, circuits[0].rest], [2, "1 min 30"]);
+    assert.ok(circuits[0].items.every((item) => item.effort === "maximal" && Number(item.perRound) <= 6), "explosivité : peu de répétitions, à fond");
+    assert.ok(circuits[2].items.every((item) => item.effort === "modéré" && links.has(item.label)), "chaque exercice tibias a sa fiche, en effort modéré");
+    assert.ok(renfoCoachNote(renfo, 1).length > 40);
   }
   // Des renfos variés : d'une semaine à l'autre, le renfo A et le renfo B changent (hors affûtage).
-  const renfoLabels2 = (week: number, letter: string) => planned.find((x) => x.week === week && x.title.startsWith(`Renfo ${letter}`))?.blocks.filter((bl) => bl.group !== "tibias").map((bl) => bl.label).join(",");
+  const renfoLabels2 = (week: number, letter: string) => planned.find((x) => x.week === week && x.title.startsWith(`Renfo ${letter}`))?.blocks.filter((bl) => !bl.group).map((bl) => bl.label).join(",");
   for (const w of PLAN_WEEKS.slice(1)) {
     if (w.phase === "Affûtage") continue;
     for (const letter of ["A", "B"]) assert.notEqual(renfoLabels2(w.week, letter), renfoLabels2(w.week - 1, letter), `renfo ${letter} identique en semaines ${w.week - 1} et ${w.week}`);
@@ -589,17 +592,19 @@ async function trainingPlan() {
   for (let k = 1; k < tibiasSeq.length; k++) assert.notEqual(tibiasSeq[k], tibiasSeq[k - 1], `routine tibias identique au renfo ${k}`);
   assert.equal(new Set(tibiasSeq).size, 3);
   const renfoA = planned.find((x) => x.kind === "renfo")!.blocks;
-  const [blockA, tibiasA] = renfoCircuits(renfoA)!;
-  assert.deepEqual(blockA.items[1], { label: "Fentes avant", perRound: "13", note: "par jambe" });
-  assert.deepEqual(blockA.items[4], { label: "Gainage face + côtés", perRound: "50 s", note: "face, puis chaque côté" });
-  assert.deepEqual(tibiasA.items[2], { label: "Marche talons puis pointes", perRound: "30 s", note: "talons, puis pointes" });
-  const [hard, hardTibias] = renfoCircuits(renfoA, 2)!;
+  const [explosiveA, blockA, tibiasA] = renfoCircuits(renfoA)!;
+  assert.deepEqual(explosiveA.items[0], { label: "Squat sauté", perRound: "4", note: "réception souple", effort: "maximal" });
+  assert.deepEqual(blockA.items[1], { label: "Fentes avant", perRound: "13", note: "par jambe", effort: "difficile" });
+  assert.deepEqual(blockA.items[4], { label: "Gainage face + côtés", perRound: "50 s", note: "face, puis chaque côté", effort: "difficile" });
+  assert.deepEqual(tibiasA.items[2], { label: "Marche talons puis pointes", perRound: "30 s", note: "talons, puis pointes", effort: "modéré" });
+  const [hardExplosive, hard, hardTibias] = renfoCircuits(renfoA, 2)!;
+  assert.equal(hardExplosive.items[0].perRound, "4");
   assert.deepEqual([hard.rounds, hard.items[0].perRound, hard.items[4].perRound, hard.rest], [3, "23", "60 s", "1 min"]);
   assert.equal(hardTibias.items[0].perRound, "20");
-  const [hardest] = renfoCircuits(renfoA, 3)!;
+  const [, hardest] = renfoCircuits(renfoA, 3)!;
   assert.deepEqual([hardest.rounds, hardest.rest, hardest.items[0].perRound], [3, "45 s", "26"]);
   assert.equal(renfoCircuits([{ label: "Libre", detail: "comme tu veux", duration: "5′" }]), null);
-  ok("chaque renfo se lit comme un bloc en 3 tours puis la routine tibias, plus dur selon le niveau");
+  ok("chaque renfo se lit comme explosivité, un bloc en 3 tours puis la routine tibias, plus dur selon le niveau");
 
   // intervals.icu : une activité se traduit, se range par type, ne s'importe qu'une fois.
   const run = fromIntervals({ id: "i42", name: "Sortie du dimanche", type: "TrailRun", source: "GARMIN_CONNECT", start_date_local: "2026-12-13T09:30:00", start_date: "2026-12-13T08:30:00Z", moving_time: 4980, elapsed_time: 5200, distance: 11234.5, total_elevation_gain: 96.4 })!;

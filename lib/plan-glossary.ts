@@ -56,6 +56,7 @@ const ENTRIES: Entry[] = [
   { term: "Relevés de pointes", match: /relevés de pointes/i, text: "Dos au mur, talons au sol : relever les pointes de pieds le plus haut possible, puis redescendre lentement. Ça renforce le muscle devant le tibia." },
   { term: "Mollets genoux fléchis", match: /genoux fléchis/i, text: "Montées sur la pointe d'un pied au bord d'une marche, genou plié qui reste plié : c'est le soléaire, le muscle profond du mollet, qui travaille et amortit la foulée." },
   { term: "Abduction de hanche", match: /abduction/i, text: "Allongé sur le côté, monter la jambe du dessus tendue, talon qui mène, puis redescendre lentement. Le moyen fessier garde le genou et le pied dans l'axe." },
+  { term: "Explosivité", match: /explosi|sauté|bonds|patineur|réception tenue/i, text: "Des sauts et des poussées très rapides, en peu de répétitions mais à fond, avec une bonne récup entre les tours. Ça rend la foulée plus économique et plus puissante en côte. La réception compte autant que le saut : souple et silencieuse." },
   { term: "Sauts légers (pliométrie)", match: /sauts/i, text: "Petits sauts pieds joints, en restant sur l'avant du pied, réception souple et silencieuse. Ça rend la foulée plus réactive. Arrêter au moindre choc dans les genoux." },
 ];
 

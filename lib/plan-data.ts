@@ -37,8 +37,11 @@ export type PlanBlock = {
   label: string;
   detail: string;
   duration: string;
-  /** Bloc à part dans un renfo : « tibias » = routine anti-périostite, après le bloc principal. */
-  group?: "tibias";
+  /**
+   * Bloc à part dans un renfo : « explosif » = bloc d'explosivité en tête de
+   * séance, « tibias » = routine anti-périostite, après le bloc principal.
+   */
+  group?: "explosif" | "tibias";
 };
 
 export type PlannedSession = {
@@ -206,22 +209,27 @@ const WEEKS: WeekDef[] = [
   { phase: "Affûtage", title: "Semaine de course", easy: 25, long: 0, longClimb: 0, footing: "ef", sortie: "base", tip: "Dors, mange normalement, prépare ton sac dès jeudi.", light: true },
 ];
 
+/** Un exercice du bloc explosivité : peu de répétitions, chacune à fond. */
+const x = (label: string, detail: string): PlanBlock => ({ label, detail, duration: "4′", group: "explosif" });
+
 const RENFO_A: PlanBlock[] = [
+  x("Squat sauté", "3 × 4, réception souple"),
+  x("Montée de marche explosive", "3 × 4 par jambe"),
   { label: "Squats", detail: "3 × 15, descente lente", duration: "6′" },
   { label: "Fentes avant", detail: "3 × 10 par jambe", duration: "6′" },
   { label: "Montées sur marche", detail: "3 × 12 par jambe, genou haut", duration: "6′" },
   { label: "Pont fessier", detail: "3 × 15", duration: "4′" },
   { label: "Gainage face + côtés", detail: "3 × 40 s chaque", duration: "6′" },
-  { label: "Mollets", detail: "3 × 20 sur une marche", duration: "4′" },
 ];
 
 const RENFO_B: PlanBlock[] = [
+  x("Saut vertical réception tenue", "3 × 4, 2 s immobile à la réception"),
+  x("Patineur", "3 × 4 par côté"),
   { label: "Descentes de marche lentes", detail: "3 × 10 par jambe, 3 s pour descendre", duration: "6′" },
   { label: "Squat bulgare", detail: "3 × 8 par jambe, lent", duration: "6′" },
   { label: "Équilibre sur une jambe", detail: "3 × 40 s par jambe, yeux fermés ensuite", duration: "5′" },
   { label: "Chevilles à l'élastique", detail: "2 × 15 dans les 4 directions", duration: "5′" },
   { label: "Ischios (pont une jambe)", detail: "3 × 10 par jambe", duration: "4′" },
-  { label: "Gainage dynamique", detail: "3 × 30 s de mountain climbers", duration: "4′" },
 ];
 
 /**
@@ -267,82 +275,92 @@ const b = (label: string, detail: string, duration: string): PlanBlock => ({ lab
  * trail. L'affûtage revient aux exercices connus.
  */
 const RENFO_A2: PlanBlock[] = [
+  x("Squat sauté", "3 × 5, réception souple"),
+  x("Hip thrust explosif", "3 × 6, monter vite, descendre en 2 s"),
   b("Squats sumo", "3 × 15, pieds écartés, pointes ouvertes", "6′"),
   b("Fentes arrière", "3 × 10 par jambe", "6′"),
   b("Step-up latéral", "3 × 12 par jambe, de côté sur la marche", "6′"),
   b("Pont fessier pieds surélevés", "3 × 15, pieds sur une chaise", "4′"),
   b("Planche + touches d'épaules", "3 × 30 s", "5′"),
-  b("Mollets sur une jambe", "3 × 12 par jambe, sur une marche", "4′"),
 ];
 const RENFO_B2: PlanBlock[] = [
+  x("Saut vertical réception tenue", "3 × 5, 2 s immobile à la réception"),
+  x("Bonds latéraux", "3 × 4 par côté, sur une jambe"),
   b("Chaise contre le mur", "3 × 40 s", "5′"),
   b("Fentes latérales", "3 × 10 par jambe, lentement", "6′"),
   b("Équilibre sur une jambe", "3 × 40 s par jambe, l'autre jambe lancée devant, côté, derrière", "5′"),
   b("Chevilles à l'élastique", "3 × 15 dans les 4 directions", "5′"),
   b("Superman", "3 × 12, 2 s en haut", "4′"),
-  b("Gainage latéral dynamique", "3 × 12 par côté", "4′"),
 ];
 const RENFO_A3: PlanBlock[] = [
+  x("Fentes sautées", "3 × 4 par jambe"),
+  x("Bonds horizontaux", "3 × 4, pieds joints, réception tenue"),
   b("Fentes arrière avec sac", "3 × 10 par jambe, sac de 5 kg sur le dos", "6′"),
   b("Step-up avec sac lesté", "3 × 10 par jambe, marche haute", "6′"),
   b("Soulevé de terre sur une jambe", "3 × 10 par jambe, lent", "6′"),
   b("Ischios (pont une jambe)", "3 × 12 par jambe", "4′"),
   b("Planche + touches d'épaules", "3 × 40 s", "5′"),
-  b("Mollets sur une jambe", "3 × 15 par jambe, sur une marche", "4′"),
 ];
 const RENFO_A4: PlanBlock[] = [
+  x("Squat sauté", "3 × 6, réception souple"),
+  x("Montée de marche explosive", "3 × 5 par jambe"),
   b("Squat goblet avec sac", "3 × 12, sac serré contre la poitrine", "6′"),
   b("Fentes marchées", "3 × 12 pas par jambe", "6′"),
   b("Montées sur marche", "3 × 12 par jambe, genou haut", "6′"),
   b("Hip thrust sur canapé", "3 × 15, épaules sur le canapé", "5′"),
   b("Gainage latéral dynamique", "3 × 15 par côté", "4′"),
-  b("Mollets", "3 × 20 sur une marche", "4′"),
 ];
 const RENFO_B3: PlanBlock[] = [
+  x("Saut sur une jambe réception tenue", "3 × 3 par jambe"),
+  x("Patineur", "3 × 5 par côté"),
   b("Descentes de marche hautes", "3 × 8 par jambe, marche haute, 4 s pour descendre", "6′"),
   b("Fentes marchées lentes", "3 × 10 pas par jambe, 3 s pour descendre", "6′"),
   b("Équilibre sur coussin", "3 × 40 s par jambe", "5′"),
   b("Chevilles à l'élastique", "3 × 15 dans les 4 directions", "5′"),
   b("Ischios nordiques assistés", "3 × 6, descente la plus lente possible", "5′"),
-  b("Gainage dynamique", "3 × 40 s de mountain climbers", "4′"),
 ];
 const RENFO_B4: PlanBlock[] = [
+  x("Saut en contrebas réception tenue", "3 × 4, depuis une marche"),
+  x("Bonds latéraux", "3 × 5 par côté, sur une jambe"),
   b("Squat bulgare", "3 × 10 par jambe, 3 s pour descendre", "6′"),
   b("Descentes de marche lentes", "3 × 12 par jambe, 3 s pour descendre", "6′"),
   b("Fentes latérales", "3 × 12 par jambe", "5′"),
   b("Équilibre yeux fermés", "3 × 30 s par jambe", "5′"),
   b("Superman", "3 × 15, 2 s en haut", "4′"),
-  b("Gainage latéral dynamique", "3 × 15 par côté", "4′"),
 ];
 const RENFO_A5: PlanBlock[] = [
+  x("Bonds horizontaux", "3 × 5, pieds joints, réception tenue"),
+  x("Fentes sautées", "3 × 5 par jambe"),
   b("Squats avec sac", "3 × 15, sac de 5 à 8 kg", "6′"),
   b("Fentes avant avec sac", "3 × 10 par jambe", "6′"),
   b("Montées de marche rapides", "3 × 20 s par jambe, monter vite, redescendre contrôlé", "5′"),
   b("Soulevé de terre sur une jambe", "3 × 12 par jambe", "6′"),
   b("Gainage avec rotations", "3 × 10 par côté", "5′"),
-  b("Mollets sur une jambe", "3 × 15 par jambe, sur une marche", "4′"),
 ];
 const RENFO_A6: PlanBlock[] = [
+  x("Montée de marche explosive", "3 × 6 par jambe"),
+  x("Squat sauté", "3 × 6, réception souple"),
   b("Squats sumo", "3 × 15, avec le sac", "6′"),
   b("Fentes arrière avec sac", "3 × 12 par jambe", "6′"),
   b("Step-up avec sac lesté", "3 × 12 par jambe", "6′"),
   b("Hip thrust sur canapé", "3 × 15, 1 s en haut", "5′"),
   b("Planche + touches d'épaules", "3 × 45 s", "5′"),
-  b("Mollets", "3 × 20 sur une marche", "4′"),
 ];
 const RENFO_B5: PlanBlock[] = [
+  x("Saut sur une jambe réception tenue", "3 × 4 par jambe"),
+  x("Saut en contrebas réception tenue", "3 × 5, depuis une marche"),
   b("Descentes rapides contrôlées", "3 × 10 par jambe, vite mais sans à-coup", "5′"),
-  b("Sauts légers", "3 × 20 petits sauts pieds joints, réception souple", "5′"),
   b("Équilibre yeux fermés", "3 × 40 s par jambe", "5′"),
   b("Chevilles à l'élastique", "3 × 15 dans les 4 directions", "5′"),
   b("Ischios nordiques assistés", "3 × 8, descente lente", "5′"),
   b("Gainage dynamique", "3 × 40 s de mountain climbers", "4′"),
 ];
 const RENFO_B6: PlanBlock[] = [
+  x("Patineur", "3 × 6 par côté"),
+  x("Bonds horizontaux", "3 × 4, pieds joints, réception tenue"),
   b("Squat bulgare", "3 × 10 par jambe, 3 s pour descendre", "6′"),
   b("Fentes marchées lentes", "3 × 12 pas par jambe", "6′"),
   b("Équilibre sur coussin", "3 × 45 s par jambe", "5′"),
-  b("Sauts légers", "3 × 20 petits sauts, réception souple", "5′"),
   b("Superman", "3 × 15", "4′"),
   b("Gainage latéral dynamique", "3 × 15 par côté", "4′"),
 ];
@@ -366,8 +384,8 @@ function renfoOf(weekIndex: number, phase: Phase): { a: PlanBlock[]; b: PlanBloc
 
 /** « squats sumo, fentes arrière… » pour le résumé de la séance. */
 function renfoSummary(blocks: PlanBlock[]): string {
-  const main = blocks.filter((x) => x.group !== "tibias").map((x) => x.label.toLowerCase());
-  return `${main.slice(0, 2).join(", ")}… + tibias`;
+  const main = blocks.filter((bl) => !bl.group).map((bl) => bl.label.toLowerCase());
+  return `explosivité, ${main.slice(0, 2).join(", ")}… + tibias`;
 }
 
 function addDays(iso: string, days: number): string {
@@ -594,8 +612,20 @@ function formatMinutes(total: number): string {
   return m ? `${h} h ${String(m).padStart(2, "0")}` : `${h} h`;
 }
 
-export type CircuitItem = { label: string; perRound: string; note: string };
-export type Circuit = { title: string; rounds: number; rest: string; items: CircuitItem[] };
+export type Effort = "modéré" | "difficile" | "maximal";
+export type CircuitItem = { label: string; perRound: string; note: string; effort: Effort };
+export type CircuitKind = "explosif" | "main" | "tibias";
+export type Circuit = { kind: CircuitKind; title: string; rounds: number; rest: string; items: CircuitItem[] };
+
+/** Récup entre deux tours du bloc explosivité : il faut être frais pour sauter à fond. */
+export const EXPLOSIVE_REST = "1 min 30";
+
+/** L'effort attendu : à fond sur l'explosivité, contrôlé sur l'équilibre et les tibias. */
+function effortOf(kind: CircuitKind, label: string): Effort {
+  if (kind === "explosif") return "maximal";
+  if (kind === "tibias" || /^(Équilibre|Chevilles)/.test(label)) return "modéré";
+  return "difficile";
+}
 
 /** Récup entre deux tours du circuit de renfo. */
 export const CIRCUIT_REST = "1 min";
@@ -618,8 +648,9 @@ function harder(perRound: string, level: number): string {
 /**
  * Lit un renfo comme des circuits : « 3 × 15, descente lente » devient
  * 15 par tour (descente lente), et le nombre de tours est le plus fréquent
- * des « N × ». Le bloc principal d'abord, puis la routine tibias. Le niveau
- * durcit le bloc principal seulement : la routine tibias reste douce.
+ * des « N × ». Le bloc explosivité d'abord, puis le bloc principal, puis la
+ * routine tibias. Le niveau durcit le bloc principal seulement : l'explosivité
+ * garde peu de répétitions (la qualité prime) et la routine tibias reste douce.
  * Renvoie null si un bloc ne suit pas ce format.
  */
 export function renfoCircuits(blocks: PlanBlock[], level = 1): Circuit[] | null {
@@ -627,25 +658,50 @@ export function renfoCircuits(blocks: PlanBlock[], level = 1): Circuit[] | null 
     const m = b.detail.match(/^(\d+)\s*×\s*(\d+(?:\s*s\b)?)\s*,?\s*(.*)$/);
     if (!m) return null;
     const note = m[3].trim() === "chaque" ? (b.group === "tibias" ? "talons, puis pointes" : "face, puis chaque côté") : m[3].trim();
-    return { group: b.group ?? "main", label: b.label, rounds: Number(m[1]), perRound: m[2].replace(/\s+/g, " "), note };
+    return { kind: (b.group ?? "main") as CircuitKind, label: b.label, rounds: Number(m[1]), perRound: m[2].replace(/\s+/g, " "), note };
   });
   if (parsed.length === 0 || parsed.some((p) => p === null)) return null;
+  const titles: Record<CircuitKind, string> = { explosif: "Explosivité", main: "Le bloc", tibias: "Tibias · anti-périostite" };
   const circuits: Circuit[] = [];
-  for (const group of ["main", "tibias"] as const) {
-    const list = parsed.filter((p) => p!.group === group);
+  for (const kind of ["explosif", "main", "tibias"] as const) {
+    const list = parsed.filter((p) => p!.kind === kind);
     if (list.length === 0) continue;
     const counts = new Map<number, number>();
     for (const p of list) counts.set(p!.rounds, (counts.get(p!.rounds) ?? 0) + 1);
     const base = [...counts.entries()].sort((a, b) => b[1] - a[1] || b[0] - a[0])[0][0];
-    const main = group === "main";
+    const main = kind === "main";
     circuits.push({
-      title: main ? "Le bloc" : "Tibias · anti-périostite",
+      kind,
+      title: titles[kind],
       rounds: base,
-      rest: main ? (level >= 3 ? "45 s" : CIRCUIT_REST) : "30 s",
-      items: list.map((p) => ({ label: p!.label, perRound: main ? harder(p!.perRound, level) : p!.perRound, note: p!.note })),
+      rest: kind === "explosif" ? EXPLOSIVE_REST : main ? (level >= 3 ? "45 s" : CIRCUIT_REST) : "30 s",
+      items: list.map((p) => ({ label: p!.label, perRound: main ? harder(p!.perRound, level) : p!.perRound, note: p!.note, effort: effortOf(kind, p!.label) })),
     });
   }
   return circuits;
+}
+
+/**
+ * Le mot du coach d'un renfo : comment aborder la séance, selon le renfo
+ * (A force, B excentrique), la phase et le niveau.
+ */
+export function renfoCoachNote(session: { title: string; week: number }, level: number): string {
+  const week = PLAN_WEEKS[session.week - 1];
+  if (session.week === PLAN_WEEKS.length) {
+    return "Semaine de course : un seul tour, tout en légèreté. Les sauts servent juste à réveiller les jambes, pas à les fatiguer.";
+  }
+  const explosive = "Sur l'explosivité, chaque répétition se fait à fond, avec une réception silencieuse : si tu ne peux plus sauter aussi haut, arrête le tour.";
+  const shins = "Si un tibia tire pendant les sauts, remplace-les par le même mouvement sans décoller.";
+  const focus = session.title.startsWith("Renfo B")
+    ? "Ensuite, ralentis tout : c'est le freinage qui prépare tes cuisses aux descentes."
+    : "Ensuite, des répétitions propres et appuyées : la force tient ta foulée jusqu'au bout.";
+  const phase =
+    week?.phase === "Affûtage"
+      ? "Affûtage : on garde le rythme mais on ne cherche plus la fatigue."
+      : level >= RENFO_LEVELS
+        ? "Niveau max : récup courte, garde la qualité du geste jusqu'au dernier tour."
+        : "Le renfo est au service de ta course : finis la séance avec de l'énergie, pas vidé.";
+  return [explosive, focus, phase, shins].join(" ");
 }
 
 /** Jours de la semaine, à partir du lundi. */
