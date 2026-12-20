@@ -12,23 +12,49 @@ import { deleteWeightAction, saveWeightAction, type WeightState } from "./action
 const dayLabel = (day: string) =>
   new Intl.DateTimeFormat("fr-FR", { timeZone: "UTC", day: "numeric", month: "short" }).format(new Date(`${day}T12:00:00Z`));
 
-/** Courbe des pesées : l'axe des dates suit le calendrier, pas le nombre de pesées. */
+/**
+ * Graphique d'évolution : l'axe des dates suit le calendrier (pas le nombre
+ * de pesées), l'axe des kg s'ajuste à l'écart entre les pesées, au moins 2 kg.
+ */
 function Curve({ weights }: { weights: Weight[] }) {
   const w = 300;
-  const h = 90;
-  const pad = 8;
+  const h = 150;
+  const left = 30;
+  const right = 10;
+  const top = 10;
+  const bottom = 24;
   const t = (day: string) => new Date(`${day}T12:00:00Z`).getTime();
   const t0 = t(weights[0].day);
-  const span = Math.max(1, t(weights.at(-1)!.day) - t0);
-  const min = Math.min(...weights.map((p) => p.grams)) - 300;
-  const max = Math.max(...weights.map((p) => p.grams)) + 300;
-  const points = weights.map((p) => [pad + ((t(p.day) - t0) / span) * (w - 2 * pad), pad + (1 - (p.grams - min) / (max - min)) * (h - 2 * pad)] as const);
+  const span = t(weights.at(-1)!.day) - t0;
+  const lo = Math.min(...weights.map((p) => p.grams));
+  const hi = Math.max(...weights.map((p) => p.grams));
+  const mid = (lo + hi) / 2;
+  const half = Math.max(1000, (hi - lo) / 2 + 300);
+  const min = Math.floor((mid - half) / 500) * 500;
+  const max = Math.ceil((mid + half) / 500) * 500;
+  const x = (day: string) => (span === 0 ? (left + w - right) / 2 : left + ((t(day) - t0) / span) * (w - left - right));
+  const y = (grams: number) => top + (1 - (grams - min) / (max - min)) * (h - top - bottom);
+  // Repères en kg ronds : tous les 1 kg, ou 2 kg si l'écart est grand.
+  const step = max - min <= 4000 ? 1000 : 2000;
+  const ticks: number[] = [];
+  for (let g = Math.ceil(min / step) * step; g <= max; g += step) ticks.push(g);
+  const points = weights.map((p) => [x(p.day), y(p.grams)] as const);
   const last = points.at(-1)!;
+  const dates = span === 0 ? [weights[0].day] : [weights[0].day, weights.at(-1)!.day];
   return (
-    <svg role="img" aria-label={`Poids : ${weights.map((p) => `${dayLabel(p.day)} ${kilosLabel(p.grams)} kg`).join(", ")}`} viewBox={`0 0 ${w} ${h}`} style={{ width: "100%", height: h, marginTop: 12 }}>
-      <polyline points={points.map(([x, y]) => `${x},${y}`).join(" ")} fill="none" stroke="#1A1A1D" strokeWidth={2} strokeLinejoin="round" strokeLinecap="round" />
-      {points.slice(0, -1).map(([x, y], i) => <circle key={i} cx={x} cy={y} r={2.5} fill="#1A1A1D" />)}
+    <svg role="img" aria-label={`Évolution du poids : ${weights.map((p) => `${dayLabel(p.day)} ${kilosLabel(p.grams)} kg`).join(", ")}`} viewBox={`0 0 ${w} ${h}`} style={{ width: "100%", height: "auto", marginTop: 12, display: "block" }}>
+      {ticks.map((g) => (
+        <g key={g}>
+          <line x1={left} x2={w - right} y1={y(g)} y2={y(g)} stroke="#1A1A1D" strokeOpacity={0.15} strokeDasharray="3 3" />
+          <text x={left - 6} y={y(g) + 3.5} textAnchor="end" fontFamily="DM Mono, monospace" fontSize={10} fill="#64635B">{kilosLabel(g)}</text>
+        </g>
+      ))}
+      {points.length > 1 ? <polyline points={points.map(([px, py]) => `${px},${py}`).join(" ")} fill="none" stroke="#1A1A1D" strokeWidth={2} strokeLinejoin="round" strokeLinecap="round" /> : null}
+      {points.slice(0, -1).map(([px, py], i) => <circle key={i} cx={px} cy={py} r={2.5} fill="#1A1A1D" />)}
       <circle cx={last[0]} cy={last[1]} r={5} fill="#D7FF3E" stroke="#1A1A1D" strokeWidth={1.5} />
+      {dates.map((day, i) => (
+        <text key={day} x={x(day)} y={h - 6} textAnchor={dates.length === 1 ? "middle" : i === 0 ? "start" : "end"} fontFamily="DM Mono, monospace" fontSize={10} fill="#64635B">{dayLabel(day)}</text>
+      ))}
     </svg>
   );
 }
@@ -53,9 +79,9 @@ export function WeightCard({ weights }: { weights: Weight[] }) {
             <span className="mono muted" style={{ fontSize: 12 }}>kg · le {dayLabel(latest.day)}</span>
           </div>
           <p className="mono muted" style={{ margin: "6px 0 0", fontSize: 12 }}>
-            {delta === null ? "Première pesée : la courbe apparaît dès la deuxième." : `${delta > 0 ? "+" : delta < 0 ? "−" : "±"}${kilosLabel(Math.abs(delta))} kg depuis le ${dayLabel(first!.day)}`}
+            {delta === null ? "Première pesée : la courbe se trace à partir de la prochaine." : `${delta > 0 ? "+" : delta < 0 ? "−" : "±"}${kilosLabel(Math.abs(delta))} kg depuis le ${dayLabel(first!.day)}`}
           </p>
-          {weights.length >= 2 ? <Curve weights={weights} /> : null}
+          <Curve weights={weights} />
         </>
       ) : (
         <p className="muted" style={{ margin: 0, fontSize: 13 }}>Pas encore de pesée. Pèse-toi le matin, à jeun, pour comparer d&apos;un jour à l&apos;autre.</p>
