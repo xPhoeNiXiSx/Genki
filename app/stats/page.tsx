@@ -8,11 +8,13 @@ import { syncIfStale } from "@/lib/sync";
 import { getWellnessReport, listWellness, type WellnessReport } from "@/lib/wellness";
 import { VMA_KMH, VMA_SOURCE } from "@/lib/plan-data";
 import { vmaFromRuns } from "@/lib/vma";
+import { listWeights } from "@/lib/weights";
 
 import { databaseBlocker } from "../db-screens";
 import { hoursMinutes } from "../plan/format";
 import { Lanes } from "../ui/lanes";
 import { TabBar } from "../ui/tab-bar";
+import { WeightCard } from "./weight-card";
 
 const SECTION = { marginTop: 24, display: "block" } as const;
 
@@ -46,7 +48,7 @@ export default async function StatsPage() {
 
   const today = parisToday();
   await syncIfStale(today);
-  const [connection, weeks, paces, totals, wellness, vma, report] = await Promise.all([
+  const [connection, weeks, paces, totals, wellness, vma, report, weights] = await Promise.all([
     getIntervalsConnection(),
     weekVolumes(today),
     paceGroups(today),
@@ -54,6 +56,7 @@ export default async function StatsPage() {
     listWellness(addDays(today, -30), today),
     vmaFromRuns(today),
     getWellnessReport(),
+    listWeights(),
   ]);
   const form = formOf(wellness);
   const recovery = recoveryOf(wellness);
@@ -185,6 +188,9 @@ export default async function StatsPage() {
           {wellnessDiagnosis(report)}
         </p>
       ) : null}
+
+      <span className="label muted" style={SECTION}>Poids</span>
+      <WeightCard weights={weights} />
 
       <span className="label muted" style={SECTION}>Depuis le début du plan</span>
       <div className="galet ink" style={{ marginTop: 8, borderRadius: 22, display: "grid", gridTemplateColumns: "repeat(2, minmax(0, 1fr))", gap: 14 }}>

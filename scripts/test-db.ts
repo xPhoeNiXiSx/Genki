@@ -79,6 +79,7 @@ import { currentStreak, dailyTotals, getWorkout, listWorkouts, recordWorkout, re
 import { BACK, FRONT, bestView } from "../lib/anatomy";
 import { MUSCLES } from "../lib/muscles";
 import { exportData, importData, parseBackup } from "../lib/backup";
+import { deleteWeight, kilosLabel, listWeights, parseKilos, saveWeight } from "../lib/weights";
 import { DEFAULT_SETTINGS, getSettings, saveSetting, validSetting } from "../lib/settings";
 import { bibDate, sinceLabel } from "../lib/dates";
 import { formatClock, formatLength, parseDuration } from "../lib/duration";
@@ -135,6 +136,7 @@ async function main() {
   await planRebuild();
   await nutrition();
   await settingsAndBackup();
+  await weights();
   pureLogic();
 
   // Freinage de la connexion.
@@ -396,6 +398,21 @@ async function workouts() {
   await deleteProgram(program.id);
   assert.ok((await listWorkouts()).every((w) => w.programName));
   ok("supprimer un programme garde l'historique lisible");
+}
+
+async function weights() {
+  assert.deepEqual(await listWeights(), []);
+  await saveWeight("2026-12-20", 70000);
+  assert.deepEqual(["82,8", "82.8", "82,8 kg", "83", "82,85", "8", "abc", "400"].map(parseKilos), [82800, 82800, 82800, 83000, 82850, null, null, null]);
+  assert.deepEqual([82800, 83000, 82850].map(kilosLabel), ["82,8", "83", "82,85"]);
+  await saveWeight("2026-12-27", 82300);
+  await saveWeight("2026-12-27", 82100);
+  assert.deepEqual((await listWeights()).map((w) => w.grams), [70000, 82100]);
+  await deleteWeight("2026-12-20");
+  assert.deepEqual((await listWeights()).map((w) => w.day), ["2026-12-27"]);
+  const backup = JSON.parse(JSON.stringify(await exportData()));
+  assert.equal(backup.data.weights.length, 1);
+  ok("le poids s'enregistre en grammes, un par jour, et se supprime");
 }
 
 async function settingsAndBackup() {

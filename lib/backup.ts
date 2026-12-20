@@ -76,6 +76,10 @@ const TABLES: { table: string; columns: Column[] }[] = [
     ],
   },
   {
+    table: "weights",
+    columns: [{ name: "day" }, { name: "grams" }, { name: "measured_at" }],
+  },
+  {
     table: "plan_adjustments",
     columns: [{ name: "week" }, { name: "factor" }, { name: "reason" }, { name: "decided_at" }],
   },

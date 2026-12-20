@@ -223,6 +223,13 @@ export const SCHEMA_STATEMENTS: string[] = [
      item_key  text primary key
    )`,
 
+  // Pesées : une par jour, en grammes entiers (82,8 kg = 82800).
+  `create table if not exists weights (
+     day          date primary key,
+     grams        integer not null check (grams between 20000 and 300000),
+     measured_at  timestamptz not null default now()
+   )`,
+
   // Historique des séances. Le nom du programme est recopié : une séance
   // reste lisible même si le programme est renommé ou supprimé ensuite.
   `create table if not exists workout_sessions (
