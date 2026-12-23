@@ -46,7 +46,7 @@ const EXERCISES: PlanExercise[] = [
     name: "Pont fessier",
     muscles: ["fessiers", "ischio-jambiers", "lombaires"],
     equipment: "Tapis",
-    description: "1. Allongé sur le dos, genoux pliés, pieds à plat au sol largeur de hanches.\n2. Monte le bassin en serrant les fessiers jusqu'à aligner genoux, hanches et épaules.\n3. Tiens 1 s en haut, redescends lentement.\n\nÀ surveiller : c'est les fessiers qui poussent, pas le bas du dos (ne creuse pas).",
+    description: "1. Allongé sur le dos, genoux pliés, pieds à plat au sol largeur de hanches.\n2. Monte le bassin en serrant les fessiers jusqu'à aligner genoux, hanches et épaules.\n3. Tiens 1 s en haut, redescends lentement.\n\nÀ surveiller : ce sont les fessiers qui poussent, pas le bas du dos (ne creuse pas).",
   },
   {
     label: "Ischios (pont une jambe)",

@@ -46,6 +46,9 @@ function watchDays(week: number): WatchDay[] {
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
+/** « 1 tour », « 3 tours ». */
+const tours = (n: number) => `${n} tour${n > 1 ? "s" : ""}`;
+
 export default async function PlanSessionPage({ params }: { params: Promise<{ id: string }> }) {
   const blocked = await databaseBlocker();
   if (blocked) return blocked;
@@ -127,13 +130,13 @@ export default async function PlanSessionPage({ params }: { params: Promise<{ id
               <span className="label" style={{ fontSize: 10 }}>Comment faire</span>
               <span className="mono" style={{ fontSize: 11, padding: "2px 10px", borderRadius: 10, background: "var(--ink)", color: "var(--volt)" }}>niveau {level.level} / {RENFO_LEVELS}</span>
             </div>
-            <span className="display" style={{ fontSize: 20, lineHeight: 1.15 }}>{explosive ? "Explosivité, puis " : ""}{mainCircuit.rounds} tours du bloc{tibias ? ", puis les tibias" : " complet"}</span>
+            <span className="display" style={{ fontSize: 20, lineHeight: 1.15 }}>{explosive ? "Explosivité, puis " : ""}{tours(mainCircuit.rounds)} du bloc{tibias ? ", puis les tibias" : " complet"}</span>
             <ol style={{ margin: 0, paddingLeft: 18, fontSize: 13, lineHeight: 1.5 }}>
-              {explosive ? <li>Commence par l&apos;explosivité : {explosive.rounds} tours, chaque répétition à fond, {explosive.rest} de récup entre deux.</li> : null}
+              {explosive ? <li>Commence par l&apos;explosivité : {tours(explosive.rounds)}, chaque répétition à fond{explosive.rounds > 1 ? `, ${explosive.rest} de récup entre deux` : ""}.</li> : null}
               <li>Fais les {mainCircuit.items.length} exercices du bloc à la suite, juste le temps de changer entre deux.</li>
               <li>Récupère <strong>{mainCircuit.rest}</strong>.</li>
-              <li>Recommence le bloc : {mainCircuit.rounds} tours en tout.</li>
-              {tibias ? <li>Termine par la routine tibias : {tibias.rounds} tours, {tibias.rest} entre deux.</li> : null}
+              {mainCircuit.rounds > 1 ? <li>Recommence le bloc : {mainCircuit.rounds} tours en tout.</li> : null}
+              {tibias ? <li>Termine par la routine tibias : {tours(tibias.rounds)}{tibias.rounds > 1 ? `, ${tibias.rest} entre deux` : ""}.</li> : null}
             </ol>
             {session.status === "todo" && level.reason ? <span className="mono" style={{ fontSize: 11 }}>{level.reason}</span> : null}
           </div>
@@ -148,7 +151,7 @@ export default async function PlanSessionPage({ params }: { params: Promise<{ id
               <span className="field-label">{circuit.title}</span>
               <section aria-label={`${circuit.title} : à faire ${circuit.rounds} fois`} style={{ border: "1.5px solid var(--ink)", borderRadius: 26, padding: "10px 8px 8px", display: "grid", gap: 8 }}>
                 <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", padding: "0 8px" }}>
-                  <span className="label">Boucle · {circuit.rounds} tours</span>
+                  <span className="label">Boucle · {tours(circuit.rounds)}</span>
                   <span className="chip on" style={{ height: 28, fontSize: 13 }}>×{circuit.rounds}</span>
                 </div>
                 {circuit.items.map((item, i) => {
@@ -180,9 +183,11 @@ export default async function PlanSessionPage({ params }: { params: Promise<{ id
                     <div key={i} style={style}>{content}</div>
                   );
                 })}
-                <div className="mono" style={{ display: "flex", alignItems: "center", justifyContent: "center", gap: 8, padding: 10, borderRadius: 18, border: "1.5px dashed rgba(26,26,29,.45)", fontSize: 12, textAlign: "center" }}>
-                  ↻ récup {circuit.rest} · puis on reprend au 1er exercice
-                </div>
+                {circuit.rounds > 1 ? (
+                  <div className="mono" style={{ display: "flex", alignItems: "center", justifyContent: "center", gap: 8, padding: 10, borderRadius: 18, border: "1.5px dashed rgba(26,26,29,.45)", fontSize: 12, textAlign: "center" }}>
+                    ↻ récup {circuit.rest} · puis on reprend au 1er exercice
+                  </div>
+                ) : null}
               </section>
               {circuit.kind === "tibias" ? (
                 <p className="muted" style={{ margin: "8px 0 0", fontSize: 12, lineHeight: 1.45 }}>
@@ -203,7 +208,7 @@ export default async function PlanSessionPage({ params }: { params: Promise<{ id
               return (
                 <section key={i} aria-label={`Gammes : la série ${gammes.rounds} fois`} style={{ border: "1.5px solid var(--ink)", borderRadius: 26, padding: "10px 8px 8px", display: "grid", gap: 8 }}>
                   <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 8, padding: "0 8px" }}>
-                    <span className="label">Gammes · {gammes.rounds} tours</span>
+                    <span className="label">Gammes · {tours(gammes.rounds)}</span>
                     <span className="chip on" style={{ height: 28, fontSize: 13 }}>×{gammes.rounds}</span>
                   </div>
                   {gammes.steps.map((step, k) => {
