@@ -112,6 +112,49 @@ type QualityDef = { title: string; summary: string; blocks: PlanBlock[]; minutes
 const warmup = (m = 15): PlanBlock => ({ label: "Échauffement", detail: "footing très facile, 7:15 /km et plus", duration: `${m}′` });
 const cooldown = (m = 10): PlanBlock => ({ label: "Retour au calme", detail: "trot léger puis marche", duration: `${m}′` });
 
+/**
+ * Le fractionné VMA du jeudi les semaines sans club, comme le ferait le
+ * coach : court en fondation, plus long ensuite. Tout au temps, à l'allure
+ * tirée de la VMA mesurée.
+ */
+const THURSDAY_VMA: { summary: string; why: string; minutes: number; blocks: PlanBlock[] }[] = [
+  {
+    summary: `2 séries de 8 × 30 s vite / 30 s trot`,
+    why: `Le 30/30 : 30 s vers ${paceAt(1)} /km (ta VMA), 30 s de trot, la base de la vitesse.`,
+    minutes: 50,
+    blocks: [
+      warmup(18),
+      { label: "Lignes droites", detail: "3 × 15 s en accélérant, récup 45 s en marchant", duration: "3′" },
+      { label: "30/30 · série 1", detail: `8 × 30 s vers ${paceAt(1)} /km, récup 30 s trot`, duration: "8′" },
+      { label: "Récup entre les séries", detail: "trot très lent, 7:30 /km et plus", duration: "3′" },
+      { label: "30/30 · série 2", detail: `8 × 30 s vers ${paceAt(1)} /km, récup 30 s trot`, duration: "8′" },
+      cooldown(10),
+    ],
+  },
+  {
+    summary: `5 × 2 min vite / 1 min 30 trot`,
+    why: `Des fractions plus longues, vers ${paceAt(0.95)} /km (95 % de ta VMA) : tu dois finir la 5e aussi vite que la 1re.`,
+    minutes: 50,
+    blocks: [
+      warmup(18),
+      { label: "Lignes droites", detail: "3 × 15 s en accélérant, récup 45 s en marchant", duration: "3′" },
+      { label: "VMA longue", detail: `5 × 2 min vers ${paceAt(0.95)} /km, récup 1 min 30 trot`, duration: "18′" },
+      cooldown(11),
+    ],
+  },
+  {
+    summary: `8 × 1 min vite / 1 min trot`,
+    why: `Un rappel de vitesse vers ${paceAt(0.95)} /km, sans se cramer avant la sortie longue.`,
+    minutes: 45,
+    blocks: [
+      warmup(18),
+      { label: "Lignes droites", detail: "3 × 15 s en accélérant, récup 45 s en marchant", duration: "3′" },
+      { label: "VMA", detail: `8 × 1 min vers ${paceAt(0.95)} /km, récup 1 min trot`, duration: "16′" },
+      cooldown(8),
+    ],
+  },
+];
+
 /** Séance de qualité de chaque semaine, dans l'ordre : on alterne côtes, vitesse et seuil. */
 const QUALITY: QualityDef[] = [
   { title: "Côtes courtes", summary: "8 × 30 s en côte · récup en descendant", minutes: 50, climb: 90, why: "Force dans les jambes sans traumatisme. Prends une seule côte et fais-la en boucle.", blocks: [warmup(), { label: "Côtes", detail: "8 × 30 s en montée, appuis dynamiques · descente en trottinant", duration: "20′" }, cooldown(15)] },
@@ -437,8 +480,8 @@ function addDays(iso: string, days: number): string {
  * plan : le club travaille la vitesse, le plan garde côtes et seuil.
  */
 export const CLUB_TITLE = "Séance club (coachée)";
-/** Footing du jeudi les semaines sans club (vacances scolaires). */
-export const THURSDAY_RUN_TITLE = "Footing du jeudi";
+/** Séance du jeudi les semaines sans club (vacances scolaires) : le fractionné du coach, en autonomie. */
+export const THURSDAY_RUN_TITLE = "Fractionné VMA (sans club)";
 /** Semaine du test VMA au club (jeudi 10 décembre). */
 export const VMA_TEST_WEEK = 1;
 const CLUB_KM = 11;
@@ -611,17 +654,17 @@ export function plannedSessions(): PlannedSession[] {
     }
 
     // Pas de club (vacances scolaires) une semaine qui n'est ni allégée ni
-    // d'affûtage : un footing le jeudi garde les 4 sorties et le volume.
+    // d'affûtage : le fractionné VMA que ferait le coach, en autonomie.
     if (!PLAN_WEEKS[i].club && !w.light && w.phase !== "Affûtage") {
-      const easy = Math.min(w.easy, 50);
+      const vma = THURSDAY_VMA[w.phase === "Fondation" ? 0 : w.phase === "Développement" ? 1 : 2];
       list.push({
         kind: "course",
         title: THURSDAY_RUN_TITLE,
-        summary: `${easy} min · 6:45–7:15 /km · pas de club (vacances)`,
-        why: "Pas de club cette semaine (vacances scolaires) : un footing facile garde le rythme de 4 sorties.",
-        blocks: [{ label: "Endurance fondamentale", detail: "6:45–7:15 /km, en aisance respiratoire", duration: `${easy}′` }],
-        targetSeconds: minutes(easy),
-        targetMeters: metersAt(minutes(easy), EASY_PACE),
+        summary: `${vma.minutes} min · ${vma.summary} · pas de club (vacances)`,
+        why: `Pas de club cette semaine : on garde son travail de VMA, en autonomie. ${vma.why} Sur terrain plat et souple (piste, chemin stabilisé) pour tes tibias ; si ça tire, passe en footing.`,
+        blocks: vma.blocks,
+        targetSeconds: minutes(vma.minutes),
+        targetMeters: metersAt(minutes(vma.minutes), QUALITY_PACE),
         targetClimb: null,
       });
     }

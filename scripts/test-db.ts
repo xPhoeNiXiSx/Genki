@@ -481,8 +481,13 @@ async function trainingPlan() {
   }
   assert.equal(PLAN_WEEKS[0].km - PLAN_WEEKS[0].baseKm, 7); // test VMA au club
   assert.equal(planned.length, 14 * 5 + 4 + 10 + 3);
-  // Semaines sans club ni allégement (vacances) : un footing le jeudi garde 4 sorties.
+  // Semaines sans club ni allégement (vacances) : un fractionné VMA en autonomie le jeudi.
   assert.deepEqual(planned.filter((s) => s.title === THURSDAY_RUN_TITLE).map((s) => [s.week, plannedDate(s)]), [[3, "2026-12-24"], [4, "2026-12-31"], [12, "2027-02-25"]]);
+  for (const s of planned.filter((x) => x.title === THURSDAY_RUN_TITLE)) {
+    assert.equal(s.blocks.reduce((n, bl) => n + Number(bl.duration.replace("′", "")), 0) * 60, s.targetSeconds, `durée du jeudi S${s.week}`);
+    assert.ok(s.blocks.some((bl) => /^\d+ × \d+ (s|min) vers \d:\d\d \/km, récup/.test(bl.detail)), `fractionné du jeudi S${s.week}`);
+  }
+  assert.match(workoutText(planned.find((x) => x.title === THURSDAY_RUN_TITLE)!.blocks), /30\/30 · série 1 8x\n- Effort 30s 3:45-3:35\/km Pace\n- Récup 30s/);
   // Pas de semaine allégée aux fêtes : une toutes les 4-5 semaines (S5, S9), puis l'affûtage.
   assert.deepEqual(PLAN_WEEKS.filter((w) => w.light).map((w) => w.week), [5, 9, 15]);
   // Un plan varié : footings et sorties longues ne se répètent pas d'une semaine à l'autre.
